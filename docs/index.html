@@ -11,9 +11,9 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
 small,output,.hint{font:600 11px ui-monospace,monospace;letter-spacing:1px;color:#dfb675}
 button{font:600 13px system-ui;color:inherit;background:#1d3038;border:1px solid #455861;cursor:pointer;padding:8px 12px;border-radius:5px;touch-action:manipulation}
 button:hover{filter:brightness(1.2)}button:focus-visible,canvas:focus-visible{outline:2px solid #ffe1a4;outline-offset:3px}
-canvas{display:block;width:100%;image-rendering:pixelated;touch-action:manipulation;cursor:pointer;margin:0 0 8px}
-#action{width:100%;background:#35636b;color:#fff9e9;border:3px solid #0b141b;border-radius:3px;box-shadow:inset 0 3px #78a5a4,inset 0 -4px #203e43;padding:14px;font:800 16px ui-monospace,monospace;letter-spacing:1px;text-shadow:1px 2px #172e33}
-#action:active{transform:translateY(1px)}#action.win{background:#996226;box-shadow:inset 0 3px #e5b864,inset 0 -4px #62411b}
+canvas{display:block;width:100%;image-rendering:pixelated;touch-action:manipulation;cursor:pointer}
+#lock{position:relative}
+#action{position:absolute;left:29%;width:42%;background:transparent;border:0;padding:0;color:transparent;font-size:0}
 p{text-align:center;line-height:1.55;color:#d2d9d6;margin:12px 0 16px}em{font-style:normal;color:#8ee4a8;font-weight:600}
 kbd{font:12px monospace;background:#25343b;padding:2px 5px;border:1px solid #56707a;border-bottom-width:2px;border-radius:4px}
 details{background:#0d171e8a;border:1px solid #39494b;border-radius:8px;padding:12px 14px}
@@ -30,13 +30,23 @@ nav button{font-size:12px;padding:9px 1px}nav [aria-pressed=true]{background:#e5
 .options{display:flex;gap:16px;flex-wrap:wrap}.options label{margin:0}
 [hidden]{display:none!important}
 @media(max-width:610px){nav{grid-template-columns:repeat(3,1fr)}}
+#inventory{margin:30px auto;max-width:530px;padding:16px;background:#243840;border:3px solid #0b141b;box-shadow:inset 0 3px #57757b,inset 0 -4px #16252b}
+#inventory h2{margin:0 0 12px;font:700 20px monospace}
+#slots{display:grid;grid-template-columns:repeat(9,1fr);gap:2px}
+#slots span{aspect-ratio:1;display:grid;place-items:center;position:relative;background:#101d23;box-shadow:inset 2px 2px #0b141b,1px 1px #52646a}
+#slots svg{width:80%;shape-rendering:crispEdges}
+#slots b{position:absolute;right:1px;bottom:0;font:700 13px monospace;color:white;text-shadow:1px 1px #000}
+#again{display:block;margin:auto}
 </style>
 <main>
 <h1>The Lockbox</h1>
+<section id="game">
 <div id="timer" role="progressbar" aria-label="Time remaining"></div>
 <div id="status" role="status"></div>
-<canvas width="300" height="202" tabindex="0" aria-label="Click anywhere on the lock when the moving white bar enters the green band."></canvas>
-<button id="action">SET PIN 1</button>
+<div id="lock">
+<canvas width="300" height="240" tabindex="0" aria-label="Click anywhere on the lock when the moving white bar enters the green band."></canvas>
+<button id="action">Start</button>
+</div>
 <nav aria-label="Difficulty" id="tiers"></nav>
 <p id="rules"></p>
 <p>Tap the lock or hit <kbd>Space</kbd> when the white bar is <em>in the green</em>.<br><span id="help"></span></p>
@@ -49,6 +59,13 @@ nav button{font-size:12px;padding:9px 1px}nav [aria-pressed=true]{background:#e5
 <label>Green zone<input id="zone" type="range" min="8" max="40" step="2" value="24"><output id="width"></output></label>
 </details>
 <footer><button id="reset">↻ Reset</button><span class="hint">ESC · PAUSE / RESUME</span><button id="pause">Pause</button></footer>
+</section>
+<section id="inventory" hidden>
+ <h2>Chest</h2>
+ <div id="slots"></div>
+ <p>Sample inventory · Browser preview</p>
+ <button id="again">Play again</button>
+</section>
 </main>
 <script>
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
@@ -68,45 +85,47 @@ function plank(x,y,w,h){
  bevel(x,y,w,h,'#71412c','#b27243','#3d2725');
  for(let i=0;i<21;i++)rect(x+3+(i*43+y)%(w-24),y+3+(i*17+x)%(h-6),4+i%15,1,i%2?'#814c31':'#603625')
 }
+const timerTop=40,timerHeight=17,pinTop=39;
+const pinOffset=()=>timed()?timerTop+timerHeight+2-pinTop:0;
 function chest(open){
  const y=open?2:14;
- plank(13,y,274,31);plank(13,45,274,112);plank(13,157,274,34);
- for(const x of [22,260]){brass(x,y,18,31);brass(x,155,18,36);bolt(x+9,y+8);bolt(x+9,183)}
+ const extra=pinOffset();
+ plank(13,y,274,31);plank(13,45,274,112+extra);plank(13,157+extra,274,34);
+ for(const x of [22,260]){brass(x,y,18,31);brass(x,155+extra,18,36);bolt(x+9,y+8);bolt(x+9,183+extra)}
  for(const x of [63,200])bevel(x,16,37,14,iron,'#75848a','#222734');
  if(open){rect(40,33,220,15,'#41292a');rect(42,35,216,10,'#ffd171');rect(45,39,210,6,'#fff1ae')}
- bevel(6,28,288,148,'#233039','#748088','#151623');
- bevel(11,33,278,138,'#7f5634','#ecc57a','#462f29');
- bevel(15,37,270,130,'#17232c','#49382d','#c59150');
- for(let y=42;y<165;y+=5)rect(17,y,266,1,'#1b2933');
- for(const x of [14,285])for(const z of [36,167])bolt(x,z);
- for(const x of [22,269]){brass(x,58,9,88);for(const z of [65,138])bolt(x+4,z)}
+ bevel(6,28,288,148+extra,'#233039','#748088','#151623');
+ bevel(11,33,278,138+extra,'#7f5634','#ecc57a','#462f29');
+ bevel(15,37,270,130+extra,'#17232c','#49382d','#c59150');
+ for(let y=42;y<165+extra;y+=5)rect(17,y,266,1,'#1b2933');
+ for(const x of [14,285])for(const z of [36,167+extra])bolt(x,z);
+ for(const x of [22,269]){brass(x,58+extra,9,88);for(const z of [65,138])bolt(x+4,z+extra)}
+ bevel(116,y-4,68,24,'#36545a','#749399','#162c35');
+ rect(123,y+7,54,1,gold);diamond(150,y+7,9,'#182733');diamond(150,y+7,7,gold);diamond(150,y+7,5,'#593932');diamond(150,y+7,3,open?jade:'#6bbfc4');
+ for(const x of [118,181])bolt(x,y+7);
  if(timed()){
   const color=remaining<=5?'#ff8064':remaining<=10?gold:'#78deca';
-  const width=Math.round(148*remaining/clockMax);
-  bevel(42,y-2,216,21,'#36545a','#749399','#162c35');
-  bevel(45,y+1,210,15,'#101c22','#0c131a','#546366');
-  diamond(54,y+8,5,gold);diamond(54,y+8,3,'#26303a');diamond(54,y+8,2,color);
-  rect(62,y+4,148,8,'#273a43');rect(62,y+4,width,8,color);
-  rect(62,y+4,width,1,'#ffffff66');rect(62,y+10,width,2,'#00000038');
+  const width=Math.round(216*remaining/clockMax);
+  bevel(19,timerTop,262,timerHeight,'#101c22','#546366','#0c131a');
+  rect(23,timerTop+4,216,8,'#273a43');rect(23,timerTop+4,width,8,color);
+  rect(23,timerTop+4,width,1,'#ffffff66');rect(23,timerTop+10,width,2,'#00000038');
   g.font='bold 10px monospace';g.textAlign='right';g.fillStyle=color;
-  g.fillText(secondsLeft()+'s',249,y+12)
- }else{
-  bevel(116,y-4,68,24,'#36545a','#749399','#162c35');
-  rect(123,y+7,54,1,gold);diamond(150,y+7,9,'#182733');diamond(150,y+7,7,gold);diamond(150,y+7,5,'#593932');diamond(150,y+7,3,open?jade:'#6bbfc4');
-  for(const x of [112,181])bolt(x,y+7)
+  g.fillText(secondsLeft()+'s',276,timerTop+12)
  }
 }
 const tiers=[
- {name:'Novice',pins:3,seconds:Infinity,zone:[32,40],speed:.7,allowed:Infinity,loss:0},
- {name:'Apprentice',pins:4,seconds:35,zone:[25,32],speed:.85,allowed:5,loss:0},
- {name:'Journeyman',pins:5,seconds:30,zone:[20,26],speed:1,allowed:3,loss:1},
- {name:'Expert',pins:6,seconds:25,zone:[15,21],speed:1.15,allowed:2,loss:2},
- {name:'Master',pins:7,seconds:20,zone:[12,17],speed:1.3,allowed:0,loss:0},
+ {name:'Novice',pins:3,seconds:Infinity,zone:[32,40],speed:1.4,allowed:5,loss:0},
+ {name:'Apprentice',pins:4,seconds:35,zone:[25,32],speed:1.65,allowed:4,loss:0},
+ {name:'Journeyman',pins:5,seconds:30,zone:[20,26],speed:1.9,allowed:3,loss:1},
+ {name:'Expert',pins:6,seconds:25,zone:[15,21],speed:2.15,allowed:2,loss:2},
+ {name:'Master',pins:7,seconds:20,zone:[12,17],speed:2.4,allowed:1,loss:0},
  {name:'Custom',pins:5,seconds:Infinity,allowed:Infinity,loss:0}
 ];
 const lo=61,hi=137,span=hi-lo;
 const pick=$('pick');
-pick.checked=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+pick.checked=!reducedMotion.matches;
+let streakPop;
 let tier,N,count,misses,phase,targets,last,paused,feedback,until,blockUntil;
 let started,failure,remaining,clockMax,streak,best,notice,fromPin,missedPin,bonusText;
 const spacing=()=>Math.min(50,Math.floor(240/N));
@@ -143,15 +162,16 @@ function bounds(i){
 const missesLeft=()=>Math.max(0,tier.allowed-misses);
 function display(){
  const state=paused?'Paused':failure||(count===N?'Chest unlocked!':!started?'Ready':notice||`Pin ${count+1} of ${N}`);
- $('status').textContent=`${state}. ${count} of ${N} set. Streak ${streak}. ${timed()?missesLeft():'Unlimited'} misses left. ${bonusText}`;
- $('action').textContent=paused?'RESUME':over()?'PLAY AGAIN':!started?'START LOCK':`SET PIN ${count+1}`;
- $('action').classList.toggle('win',count===N);
+ $('status').textContent=`${state}. ${count} of ${N} set. Streak ${streak}. ${Number.isFinite(tier.allowed)?missesLeft():'Unlimited'} misses left. ${bonusText}`;
+ $('action').textContent=paused?'Resume':count===N?'Open':failure?'Retry':!started?'Start':'Set pin';
  $('pause').textContent=paused?'Resume':'Pause';$('pause').disabled=!started||over();
  updateClock()
 }
 function reset(){
+ $('inventory').hidden=true;$('game').hidden=false;
  N=tier.pins;count=misses=until=blockUntil=streak=best=fromPin=0;missedPin=-1;
  paused=false;started=!timed();feedback=failure=notice=bonusText='';
+ streakPop=null;
  last=performance.now();clockMax=remaining=tier.seconds;
  $('timer').hidden=!timed();
  $('timer').removeAttribute('aria-valuenow');
@@ -165,18 +185,22 @@ function reset(){
 }
 function choose(t){
  tier=t;
+ canvas.height=240+pinOffset();
+ $('action').style.top=`${100*(206+pinOffset())/canvas.height}%`;
+ $('action').style.height=`${100*27/canvas.height}%`;
  for(const button of $('tiers').children)button.setAttribute('aria-pressed',button.textContent===t.name);
  $('custom').hidden=!!t.zone;
- const penalty=t.allowed===0?'First miss ends the round':t.loss?`Lose ${t.loss} pin${t.loss===1?'':'s'} per miss`:'No pins lost';
+ const penalty=t.loss?`Lose ${t.loss} pin${t.loss===1?'':'s'} per miss`:'No pins lost';
  $('rules').textContent=`${t.pins} pins · ${t.zone?t.zone.join('–')+'% green':'Adjustable timing'} · ${penalty}`;
- $('help').textContent=timed()?'Bright center: +1s · Three new pins in a row: +5s':'Practice with unlimited time and misses.';
+ $('help').textContent=timed()?'Bright center: +1s · Three new pins in a row: +5s':
+   Number.isFinite(t.allowed)?`Untimed · ${t.allowed} misses allowed.`:'Practice with unlimited time and misses.';
  reset()
 }
 function pin(i,lift){
  const x=pinX(i),active=count===i,done=i<count,wrong=i===missedPin&&feedback==='bad';
  const [top,end]=bounds(i);
  const accent=done?jade:wrong?'#ff825d':active?gold:'#64747c';
- if(active||wrong)rect(x-22,39,44,124,wrong?'#5e3427':'#554224');
+ if(active||wrong)rect(x-22,pinTop,44,124,wrong?'#5e3427':'#554224');
  bevel(x-19,42,38,113,active?'#41505a':'#28343e',accent,'#141b26');
  rect(x-14,52,28,95,ink);rect(x-13,53,26,93,'#101e25');
  const stop=done?Math.round((top+end)/2):88-lift;
@@ -244,9 +268,9 @@ function statusPlate(){
    diamond(x,189,2,i<streak||bonusText.includes('streak')?pale:'#101c22')
  }
  const left=missesLeft();
- if(!timed()||!left){
-   g.fillStyle=timed()?'#ffa77f':jade;
-   g.fillText(timed()?'NONE':'UNLIMITED',224,192)
+ if(!Number.isFinite(left)||!left){
+   g.fillStyle=left?jade:'#ffa77f';
+   g.fillText(left?'UNLIMITED':'NONE',224,192)
  }else{
    for(let i=0;i<tier.allowed;i++){
      const x=224+(i-(tier.allowed-1)/2)*10;
@@ -257,8 +281,50 @@ function statusPlate(){
  g.fillStyle=bonusText?gold:feedback==='bad'?'#ffa77f':feedback==='good'?jade:'#d7e7eb';
  g.fillText(bonusText||notice||`${count}/${N} SET`,150,192,80)
 }
+function drawStreakPop(now){
+ if(streakPop===null||paused||failure)return;
+ const t=Math.max(0,now-streakPop)/900;
+ if(t>=1){streakPop=null;return}
+ const x=218,y=timerTop+(reducedMotion.matches?2:Math.round(12-55*t+59*t*t));
+ g.save();
+ g.globalAlpha=Math.min(1,(1-t)*3);
+ g.font='bold 12px monospace';g.textAlign='center';g.lineWidth=3;
+ g.strokeStyle=ink;g.fillStyle='#ffda75';
+ g.strokeText('+5s',x,y);g.fillText('+5s',x,y);
+ if(!reducedMotion.matches){
+   for(const side of [-1,1])diamond(x+side*Math.round(13+10*t),y-4, t<.45?2:1,pale)
+ }
+ g.restore()
+}
+const glyphs={
+ S:[31,16,16,31,1,1,31],T:[31,4,4,4,4,4,4],A:[14,17,17,31,17,17,17],
+ R:[30,17,17,30,20,18,17],O:[14,17,17,17,17,17,14],P:[30,17,17,30,16,16,16],
+ E:[31,16,16,30,16,16,31],N:[17,25,25,21,19,19,17],I:[31,4,4,4,4,4,31],
+ U:[17,17,17,17,17,17,14],M:[17,27,21,21,17,17,17],Y:[17,17,10,4,4,4,4]
+};
+function hangingButton(){
+ const button=$('action'),y=button.matches(':active')?207:206;
+ const hot=button.matches(':hover,:focus-visible');
+ for(const x of [86,199])bevel(x,194,15,25,'#6a7a80','#a5b4b4','#2a3740');
+ bevel(73,204,154,32,'#36545a','#749399','#162c35');
+ for(const x of [81,218])bolt(x,219);
+ bevel(87,y,126,27,hot?'#49848b':'#35636b','#78a5a4','#142a32');
+ for(const x of [101,198]){
+   diamond(x,y+13,4,count===N?jade:gold);
+   rect(x-1,y+11,2,2,'#ffffff99')
+ }
+ const text=button.textContent.toUpperCase(),step=text.length>6?12:14;
+ const left=150-((text.length-1)*step+10)/2;
+ for(const d of [1,0])[...text].forEach((letter,i)=>{
+   glyphs[letter]?.forEach((bits,row)=>{
+     for(let k=0;k<5;k++)if(bits&(16>>k))rect(left+i*step+k*2+d,y+6+row*2+d,2,2,d?'#0b191d':'#fff9e9')
+   })
+ })
+}
 function draw(now){
- g.clearRect(0,0,300,202);chest(count===N);
+ g.clearRect(0,0,canvas.width,canvas.height);chest(count===N);
+ drawStreakPop(now);
+ g.save();g.translate(0,pinOffset());
  const animated=pick.checked&&!over();
  const age=now-until+650;
  const slide=feedback?Math.min(1,Math.max(0,age/130)):1;
@@ -273,13 +339,15 @@ function draw(now){
    const shake=feedback==='bad'&&age<200?Math.sin(age*.1)*4*(1-age/200):0;
    drawPick(Math.round(x+shake),lift)
  }
+ hangingButton();
  statusPlate();
  if(over()||paused){
-   rect(16,38,268,128,'#0c1924a8');
+   rect(16,pinTop,268,127,'#0c1924a8');
    bevel(70,84,160,34,'#19363d',count===N?gold:'#789eac','#0b151a');
    g.font='bold 12px monospace';g.fillStyle=failure?'#ffa77f':count===N?pale:'#c5dce0';g.textAlign='center';g.fillText(failure.toUpperCase()||(count===N?'CHEST UNLOCKED':'PAUSED'),150,105);
    if(count===N)for(let i=0;i<16;i++)diamond(29+(i*67)%242,47+(i*39)%112,1+Math.floor(1+Math.sin(now/250+i)),i%2?gold:pale)
  }
+ g.restore()
 }
 function toggle(){
  if(!started||over())return;
@@ -290,14 +358,68 @@ function perfectZone(a,b){
  const inset=Math.floor((b-a)*.36);
  return [a+inset,b-inset]
 }
-let audio;
-function tone(hit){
+let audio,clickBuffer,jamBuffer;
+function pinClick(){
+ const rate=audio.sampleRate;
+ const buffer=audio.createBuffer(1,Math.ceil(rate*.055),rate);
+ const samples=buffer.getChannelData(0);
+ // A light metal tap followed by the heavier snap of the pin seating.
+ for(const [delay,level,hz] of [[0,.07,3100],[.012,.15,1350]]){
+   const start=Math.round(delay*rate);
+   for(let i=start;i<samples.length;i++){
+     const t=(i-start)/rate,angle=2*Math.PI*hz*t;
+     const impact=(Math.random()*2-1)*Math.exp(-t*900);
+     const body=(Math.sin(angle)+.45*Math.sin(angle*2.37))*Math.exp(-t*240);
+     samples[i]+=level*(impact+body)
+   }
+ }
+ return buffer
+}
+function metalSnap(){
+ const rate=audio.sampleRate;
+ const buffer=audio.createBuffer(1,Math.ceil(rate*.46),rate);
+ const samples=buffer.getChannelData(0);
+ // A sharp fracture, then two smaller fragments ringing against the casing.
+ for(const [delay,level,hz] of [[0,.24,710],[.018,.14,1160],[.096,.075,2150],[.167,.045,1680]]){
+   const start=Math.round(delay*rate);
+   for(let i=start;i<samples.length;i++){
+     const t=(i-start)/rate,angle=2*Math.PI*hz*t;
+     const crack=(Math.random()*2-1)*Math.exp(-t*145);
+     const ring=Math.sin(angle)+.53*Math.sin(angle*1.71)+.28*Math.sin(angle*3.14);
+     samples[i]+=level*(crack+.55*ring*Math.exp(-t*21))
+   }
+ }
+ return buffer
+}
+function playImpact(buffer,start,rate=1){
+ const source=audio.createBufferSource();
+ source.buffer=buffer;
+ source.playbackRate.value=rate;
+ source.connect(audio.destination);
+ source.start(start)
+}
+function tone(event){
  if(!$('sound').checked||!window.AudioContext)return;
  audio??=new AudioContext();
+ if(event==='jam'){
+   playImpact(jamBuffer??=metalSnap(),audio.currentTime);
+   return
+ }
+ if(event==='hit'||event==='unlock'){
+   clickBuffer??=pinClick();
+   const start=audio.currentTime;
+   playImpact(clickBuffer,start);
+   if(event==='unlock'){
+     // Follow the last pin with a latch click and a deeper bolt release.
+     playImpact(clickBuffer,start+.075,.68);
+     playImpact(clickBuffer,start+.165,.29)
+   }
+   return
+ }
  const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;
- osc.type=hit?'sine':'triangle';
- osc.frequency.setValueAtTime(hit?620+count*70:390,t);
- osc.frequency.exponentialRampToValueAtTime(hit?1150+count*80:85,t+.08);
+ osc.type='triangle';
+ osc.frequency.setValueAtTime(390,t);
+ osc.frequency.exponentialRampToValueAtTime(85,t+.08);
  gain.gain.setValueAtTime(.07,t);gain.gain.exponentialRampToValueAtTime(.001,t+.14);
  osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+.15)
 }
@@ -308,7 +430,8 @@ function fail(reason,now){
 function attempt(){
  const now=performance.now();if(now<blockUntil)return;
  if(paused){toggle();return}
- if(over()){reset();return}
+ if(count===N)return;
+ if(failure){reset();return}
  if(!started){started=true;last=now;display();return}
  // Judge the last drawn bar, but enforce the deadline even between frames.
  const bar=at(),[top,end]=bounds(count);
@@ -324,16 +447,18 @@ function attempt(){
      const bonus=(perfect?1:0)+(streak===3?5:0);
      if(timed()&&bonus){
        remaining+=bonus;
+       if(streak===3)streakPop=now;
        bonusText=`${bonus===6?'Perfect streak':streak===3?'3-pin streak':'Perfect'} +${bonus}s`
      }
      if(streak===3)streak=0
    }
    if(count<N)phase=targets[count].start;
    blockUntil=now+(count===N?500:100);
-   tone(true)
+   tone(count===N?'unlock':'hit')
  }else{
-   misses++;streak=0;missedPin=count;feedback='bad';tone(false);
-   if(misses>tier.allowed){fail('Lock jammed',now);return}
+   misses++;streak=0;missedPin=count;feedback='bad';
+   if(misses>tier.allowed){fail('Lock jammed',now);tone('jam');return}
+   tone('miss');
    const loss=Math.min(count,tier.loss);
    count-=loss;
    if(loss)phase=targets[count].start;
@@ -345,11 +470,35 @@ function attempt(){
 function frame(now){
  syncTime(now);
  if(!failure&&feedback&&now>=until){feedback=notice=bonusText='';display()}
- if(started&&!paused&&!failure)draw(now);
+ if(!$('game').hidden&&started&&!paused&&!failure)draw(now);
  requestAnimationFrame(frame)
 }
-canvas.onclick=attempt;$('action').onclick=attempt;$('reset').onclick=reset;$('pause').onclick=toggle;
+const loot=new Map([[2,['Amber',4,'#e5a540']],[5,['Jade',2,'#53ce95']],[12,['Sapphire',1,'#58aada']],[19,['Jade',3,'#53ce95']],[24,['Amber',6,'#e5a540']]]);
+for(let i=0;i<27;i++){
+ const slot=document.createElement('span');
+ if(loot.has(i)){
+   const [name,amount,color]=loot.get(i);
+   slot.title=`${name} × ${amount}`;
+   slot.innerHTML=`<svg viewBox="0 0 16 16" role="img" aria-label="${slot.title}">
+    <path fill="${color}" d="M5 2h6l3 4v3l-6 6-6-6V6z"/>
+    <path fill="#fff8" d="M5 2h6L8 6H2z"/><path fill="#0004" d="M8 6h6v3l-6 6z"/>
+    <path fill="#fff" d="M5 4h2v2H5z"/></svg><b>${amount}</b>`
+ }
+ $('slots').append(slot)
+}
+function openChest(){
+ if(count!==N)return;
+ $('game').hidden=true;$('inventory').hidden=false;$('again').focus()
+}
+canvas.onclick=attempt;
+for(const event of ['pointerenter','pointerleave','pointerdown','pointerup','focus','blur']){
+ $('action').addEventListener(event,()=>requestAnimationFrame(draw))
+}
+$('action').onclick=()=>count===N?openChest():attempt();
+$('again').onclick=()=>{reset();$('action').focus()};
+$('reset').onclick=reset;$('pause').onclick=toggle;
 document.addEventListener('keydown',e=>{
+ if($('game').hidden||count===N)return;
  if(e.code==='Space'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
   e.preventDefault();if(!e.repeat)attempt()
  }else if(e.key==='Escape'&&!e.repeat)toggle()
