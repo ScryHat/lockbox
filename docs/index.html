@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Lockbox · A five-pin timing game</title>
+<meta name="description" content="Set five pins to open the chest. Play a quick timing game with a tap, click or Space.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 35%,#243439,#0e171e 78%);color:#f9e6c2;min-height:100dvh;font:14px system-ui}
+main{max-width:740px;margin:auto;padding:clamp(12px,3vw,28px);user-select:none}
+header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+small,output,.hint{font:600 11px ui-monospace,monospace;letter-spacing:1px;color:#dfb675}
+h1{margin:5px 0 0;font:normal clamp(24px,5vw,34px) Georgia,serif}
+button{font:600 13px system-ui;color:inherit;background:#1d3038;border:1px solid #455861;cursor:pointer;padding:8px 12px;border-radius:5px;touch-action:manipulation}
+button:hover{filter:brightness(1.2)}button:focus-visible,canvas:focus-visible{outline:2px solid #ffe1a4;outline-offset:3px}
+canvas{display:block;width:100%;image-rendering:pixelated;touch-action:manipulation;cursor:pointer;margin:12px 0 2px}
+#status{font:700 15px ui-monospace,monospace;color:#ffda92}#status.good{color:#90e7ad}#status.bad{color:#ffa77f}
+.row{padding:8px 0}#action{width:100%;background:#35636b;color:#fff9e9;border:3px solid #0b141b;border-radius:3px;box-shadow:inset 0 3px #78a5a4,inset 0 -4px #203e43;padding:14px;font:800 16px ui-monospace,monospace;letter-spacing:1px;text-shadow:1px 2px #172e33}
+#action:active{transform:translateY(1px)}#action.win{background:#996226;box-shadow:inset 0 3px #e5b864,inset 0 -4px #62411b}
+p{text-align:center;line-height:1.55;color:#d2d9d6;margin:12px 0 16px}em{font-style:normal;color:#8ee4a8;font-weight:600}
+kbd{font:12px monospace;background:#25343b;padding:2px 5px;border:1px solid #56707a;border-bottom-width:2px;border-radius:4px}
+details{background:#0d171e8a;border:1px solid #39494b;border-radius:8px;padding:12px 14px}
+summary{cursor:pointer;color:#b5c7c9;font-weight:600}label{display:grid;grid-template-columns:92px 1fr 54px;gap:10px;align-items:center;margin:13px 0 4px;color:#d6dfdc;font-size:13px}
+input{width:100%;accent-color:#e5b864;min-width:0}output{text-align:right}
+footer{margin-top:14px}.hint{font-size:10px;color:#8ea6ad}footer button{font-size:12px;padding:6px 10px}
+@media(max-width:410px){main{padding:10px}#status{font-size:12px}small{font-size:10px}p{font-size:12px}}
+</style>
+<main>
+<header><div><small>FIVE PINS &nbsp; / &nbsp; ONE CHEST</small><h1>The Lockbox</h1></div><button id="reset">↻ Reset</button></header>
+<canvas width="300" height="202" tabindex="0" aria-label="Five pins. Click anywhere on the lock when the moving white bar enters the green band."></canvas>
+<div class="row"><span role="status" id="status"></span><small id="score"></small></div>
+<button id="action">SET PIN 1</button>
+<p>Tap or click the lock, or press <kbd>Space</kbd> when the white bar is <em>in the green</em>.<br>A miss retries just that pin.</p>
+<details open><summary>Timing controls</summary>
+<label>Bar speed<input id="speed" type="range" min="40" max="200" step="10" value="100"><output id="rate"></output></label>
+<label>Green zone<input id="zone" type="range" min="8" max="40" step="2" value="24"><output id="width"></output></label>
+</details>
+<footer><span class="hint">ESC · PAUSE / RESUME</span><button id="pause">Pause</button></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
+const ink='#100f17',iron='#384650',gold='#e5b864',pale='#fff1bd',jade='#77eb9d';
+function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function bevel(x,y,w,h,fill,hi,lo){
+ rect(x+1,y,w-2,h,ink);rect(x,y+1,w,h-2,ink);rect(x+1,y+1,w-2,h-2,fill);
+ rect(x+2,y+1,w-4,1,hi);rect(x+1,y+2,1,h-4,hi);rect(x+2,y+h-3,w-4,2,lo);rect(x+w-2,y+2,1,h-4,lo)
+}
+function bolt(x,y){
+ bevel(x-3,y-3,7,7,'#957148','#edd191','#58392c');
+ for(let k=-1;k<=1;k++)rect(x+k,y-k,1,1,'#342630')
+}
+function diamond(x,y,r,c){for(let j=-r;j<=r;j++)rect(x-r+Math.abs(j),y+j,2*(r-Math.abs(j))+1,1,c)}
+function brass(x,y,w,h){bevel(x,y,w,h,'#ac763a','#f3cb7b','#654029')}
+function plank(x,y,w,h){
+ bevel(x,y,w,h,'#71412c','#b27243','#3d2725');
+ for(let i=0;i<21;i++)rect(x+3+(i*43+y)%(w-24),y+3+(i*17+x)%(h-6),4+i%15,1,i%2?'#814c31':'#603625')
+}
+function chest(open){
+ const y=open?2:14;
+ plank(13,y,274,31);plank(13,45,274,112);plank(13,157,274,34);
+ for(const x of [22,260]){brass(x,y,18,31);brass(x,155,18,36);bolt(x+9,y+8);bolt(x+9,183)}
+ for(const x of [63,200])bevel(x,16,37,14,iron,'#75848a','#222734');
+ if(open){rect(40,33,220,15,'#41292a');rect(42,35,216,10,'#ffd171');rect(45,39,210,6,'#fff1ae')}
+ bevel(6,28,288,148,'#233039','#748088','#151623');
+ bevel(11,33,278,138,'#7f5634','#ecc57a','#462f29');
+ bevel(15,37,270,130,'#17232c','#49382d','#c59150');
+ for(let y=42;y<165;y+=5)rect(17,y,266,1,'#1b2933');
+ for(const x of [14,285])for(const z of [36,167])bolt(x,z);
+ for(const x of [22,269]){brass(x,58,9,88);for(const z of [65,138])bolt(x+4,z)}
+ bevel(116,y-4,68,24,'#36545a','#749399','#162c35');
+ rect(123,y+7,54,1,gold);diamond(150,y+7,9,'#182733');diamond(150,y+7,7,gold);diamond(150,y+7,5,'#593932');diamond(150,y+7,3,open?jade:'#6bbfc4');
+ for(const x of [112,181])bolt(x,y+7);
+}
+const N=5,lo=61,hi=137,span=hi-lo;
+let count,misses,phase,targets,last,paused,feedback,until,blockUntil,round=0;
+function syncTime(now){
+ if(!paused&&count<N)phase=(phase+Math.max(0,now-last)/1000*(.72+count*.065)*$('speed').value/100)%2;
+ last=now
+}
+function at(){return Math.round(lo+span*(1-Math.abs(1-phase)))}
+function bounds(i){
+ const h=Math.round(span*$('zone').value/100),start=Math.round(lo+targets[i]*span-h/2);
+ return [start,start+h]
+}
+function display(){
+ $('status').className=feedback;
+ $('status').textContent=paused?'Paused':count===N?'Chest unlocked!':feedback==='bad'?'Miss · Try again':feedback==='good'?`Pin ${count} set!`:`Pin ${count+1} of ${N}`;
+ $('score').textContent=`${count}/${N} SET · ${misses} MISS${misses===1?'':'ES'}`;
+ $('action').textContent=paused?'RESUME':count===N?'PLAY AGAIN':`SET PIN ${count+1}`;
+ $('action').classList.toggle('win',count===N);
+ $('pause').textContent=paused?'Resume':'Pause';$('pause').disabled=count===N
+}
+function reset(){
+ count=misses=phase=until=blockUntil=0;paused=false;feedback='';last=performance.now();
+ targets=[.61,.28,.74,.42,.66].map(t=>t+(round?Math.random()*.12-.06:0));round++;display();draw(last)
+}
+function pin(i,now){
+ const x=50+i*50,active=count===i,done=i<count,wrong=active&&feedback==='bad';
+ const [top,end]=bounds(i);
+ const accent=done?jade:wrong?'#ff825d':active?gold:'#64747c';
+ if(active)rect(x-22,39,44,124,wrong?'#5e3427':'#554224');
+ bevel(x-19,42,38,113,active?'#41505a':'#28343e',accent,'#141b26');
+ rect(x-14,52,28,95,ink);rect(x-13,53,26,93,'#101e25');
+ const stop=done?Math.round((top+end)/2):88;
+ for(let y=53;y<stop-19;y+=4){
+  for(let j=0;j<3;j++){rect(x-6+j*4,y+j,5,1,'#94a4a6');rect(x-6+j*4,y+j+1,5,1,'#38454d')}
+ }
+ const metal=done?'#65a785':active?'#b88344':'#65717b';
+ bevel(x-7,stop-19,14,22,metal,done?'#acf6bc':active?'#ffde8d':'#92a2a4','#2c2930');
+ bevel(x-5,stop+3,10,140-stop,metal,active?gold:'#a6b6b5','#343640');
+ rect(x-2,stop-16,2,14,active?pale:'#c2c9bf');
+ for(const dx of [-16,14])for(let y=lo;y<=hi;y+=8)rect(x+dx,y,3,1,'#8f9b99');
+ if(done){
+  rect(x-13,stop-2,26,5,'#245e49');rect(x-13,stop,26,1,jade);
+ }else if(active){
+  rect(x-13,top,26,end-top,'#25764b');rect(x-13,top,26,1,jade);rect(x-13,end-1,26,1,jade);
+  for(let y=top+3;y<end-2;y+=4)rect(x-11,y,22,1,'#399761');
+  const y=at();
+  rect(x-17,y-2,34,5,ink);rect(x-16,y-1,32,3,'#fffbe3');rect(x-15,y,30,1,'#ffffff');
+  for(let k=0;k<4;k++){rect(x-21+k,y-3+k,1,7-2*k,gold);rect(x+20-k,y-3+k,1,7-2*k,gold)}
+ }
+ for(const y of [46,146])bevel(x-11,y,22,7,metal,accent,'#33303a');
+ diamond(x,159,4,ink);diamond(x,159,3,accent);
+ if(done){rect(x-2,159,1,1,ink);rect(x-1,160,1,1,ink);for(let k=0;k<3;k++)rect(x+k,159-k,1,1,ink)}
+ if(active)for(let k=0;k<4;k++)rect(x-3+k,39+k,7-2*k,1,accent)
+}
+function draw(now){
+ g.clearRect(0,0,300,202);chest(count===N);
+ for(let i=0;i<N;i++)pin(i,now);
+ for(let i=0;i<N;i++)diamond(134+i*8,183,2,i<count?jade:'#34232a');
+ if(count===N||paused){
+   rect(16,38,268,128,'#0c1924a8');
+   bevel(70,84,160,34,'#19363d',count===N?gold:'#789eac','#0b151a');
+   g.font='bold 12px monospace';g.fillStyle=count===N?pale:'#c5dce0';g.textAlign='center';g.fillText(count===N?'CHEST UNLOCKED':'PAUSED',150,105);
+   if(count===N)for(let i=0;i<16;i++)diamond(29+(i*67)%242,47+(i*39)%112,1+Math.floor(1+Math.sin(now/250+i)),i%2?gold:pale)
+ }
+}
+function toggle(){if(count===N)return;syncTime(performance.now());paused=!paused;display();draw(last)}
+function attempt(){
+ const now=performance.now();if(now<blockUntil)return;
+ if(paused){toggle();return}
+ if(count===N){reset();return}
+ // Judge the last rendered position, not a future animation frame.
+ const [top,end]=bounds(count);
+ if(at()>=top&&at()<end){
+   count++;feedback='good';phase=0;last=now;blockUntil=now+(count===N?500:140)
+ }else{misses++;feedback='bad';blockUntil=now+110}
+ until=now+400;display();draw(now)
+}
+function frame(now){
+ syncTime(now);
+ if(feedback&&now>=until){feedback='';display()}
+ if(!paused)draw(now);
+ requestAnimationFrame(frame)
+}
+canvas.onclick=attempt;$('action').onclick=attempt;$('reset').onclick=reset;$('pause').onclick=toggle;
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+  e.preventDefault();if(!e.repeat)attempt()
+ }else if(e.key==='Escape'&&!e.repeat)toggle()
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&count<N)toggle()});
+function settings(){
+ $('rate').value=(Number($('speed').value)/100).toFixed(1)+'×';
+ $('width').value=$('zone').value+'%';draw(performance.now())
+}
+$('speed').oninput=$('zone').oninput=settings;
+reset();settings();requestAnimationFrame(frame)
+</script>
+</html>
