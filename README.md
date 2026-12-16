@@ -22,7 +22,7 @@ sample chest inventory. **Play again** starts another round.
 | Apprentice | 4 | 35 | 25–32% | 1.65× | 4 | 0 |
 | Journeyman | 5 | 30 | 20–26% | 1.9× | 3 | 1 |
 | Expert | 6 | 25 | 15–21% | 2.15× | 2 | 2 |
-| Master | 7 | 20 | 12–17% | 2.4× | 1 | 0 |
+| Master | 7 | 20 | 7–10% | 4.8× | 1 | 0 |
 | Custom | 5 | Unlimited | Adjustable | Adjustable | Unlimited | 0 |
 
 Timed rounds award one second for the brighter center and five seconds
