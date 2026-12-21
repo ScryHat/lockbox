@@ -69,16 +69,20 @@ Without it normal CI still builds and uploads jars.
 notes to `CHANGELOG.md` on `main`. Use dotted numeric versions. Push a tag
 exactly matching `v<modVersion>` on a commit reachable from `main`, or choose
 **Run workflow** on `main` and check **Publish**. Manual runs default to
-build-only. The workflow copies both jars and updates the root catalog,
-Lockbox downloads, download-site requirements (`lockbox/mod.json`) and dated version changelog in
-[ScryHat/scryhat-mc-mods](https://github.com/ScryHat/scryhat-mc-mods).
+build-only. In [ScryHat/scryhat-mc-mods](https://github.com/ScryHat/scryhat-mc-mods),
+the workflow puts both jars and a dated changelog under `mods/lockbox/<minecraft>/`,
+updates the root catalog and `mods/lockbox/README.md` downloads table, and
+records the download-site requirements in `mods/lockbox/mod.json`.
 Existing releases are retained. Identical reruns need no new commit; different
 bytes at an existing path require a new mod version. No force pushes.
 
 **Local dry run:** run `./gradlew build releaseJars`, then
 `python3 .github/catalog.py --catalog /path/to/disposable-catalog-copy`
 with Python 3.11+. The script checks both jars and writes only to that local
-copy. Omit `--catalog` to validate without writing.
+copy. Pass the repository root, not its `mods/` folder. From that checkout,
+run `node scripts/build-site.mjs` and check that `_site/mods.json` lists both
+loaders with paths under `mods/lockbox/<minecraft>/`. Omit `--catalog` to
+validate the jars without writing.
 
 ### Mapper walkthrough
 

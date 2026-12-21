@@ -72,7 +72,9 @@ def table_row(text, header, prefix, row):
 
 def publish(catalog, props, jars):
     mc, version = props["minecraftVersion"], props["modVersion"]
-    mod = catalog / "lockbox"
+    mods = catalog / "mods"
+    require(mods.is_dir() and not mods.is_symlink(), f"Expected a catalog checkout with a mods/ directory: {catalog}")
+    mod = mods / "lockbox"
     folder = mod / mc
     root_doc, mod_doc, version_doc = (path / "README.md" for path in (catalog, mod, folder))
     metadata = mod / "mod.json"
@@ -106,15 +108,15 @@ def publish(catalog, props, jars):
             "neoforge": [{"name": "NeoForge", "min": props["neoForgeVersion"]}, java],
         }
     root = table_row(root_doc.read_text(), "| Mod | What it does | Minecraft | Loaders | Latest |",
-                     "| [Lockbox](lockbox/)",
-                     f"| [Lockbox](lockbox/) (`lockbox`) | {SUMMARY} | {', '.join(versions)} | Fabric, NeoForge | {latest} |")
+                     "| [Lockbox](mods/lockbox/)",
+                     f"| [Lockbox](mods/lockbox/) (`lockbox`) | {SUMMARY} | {', '.join(versions)} | Fabric, NeoForge | {latest} |")
 
     mod_header = "| Minecraft | Mod version | Fabric | NeoForge | Changes |"
     overview = mod_doc.read_text() if mod_doc.exists() else (
         f"# Lockbox (`lockbox`)\n\n{SUMMARY}\n\n- **Source code:** <{SOURCE}>\n"
         "- **Loaders:** Fabric and NeoForge (use one)\n- **Side:** server and every client\n\n"
         f"## Downloads\n\n{mod_header}\n|---|---|---|---|---|\n\n"
-        "See each version's README for requirements and the [installation guide](../README.md#fabric-or-neoforge).\n")
+        "See each version's README for requirements and the [installation guide](../../README.md#fabric-or-neoforge).\n")
     links = " | ".join(f"[{label}]({mc}/{jar.name}?raw=1)"
                        for label, jar in zip(("Fabric", "NeoForge"), jars))
     overview = table_row(overview, mod_header, f"| {mc} | {version} |",
@@ -124,7 +126,9 @@ def publish(catalog, props, jars):
     details = version_doc.read_text() if version_doc.exists() else (
         f"# Lockbox for Minecraft {mc}\n\nInstall one loader's jar on both the server and every client. "
         "Back to [Lockbox](../README.md).\n\n## Downloads and requirements\n\n"
-        f"{header}\n|---|---|---|---|\n\n## Changelog\n")
+        f"{header}\n|---|---|---|---|\n\n"
+        "Installation: [Fabric](../../../README.md#installing-a-fabric-mod) or "
+        "[NeoForge](../../../README.md#installing-a-neoforge-mod).\n\n## Changelog\n")
     details = table_row(details, header, f"| {version} |",
                         f"| {version} | [jar]({jars[0].name}?raw=1) · Fabric Loader {props['fabricLoaderVersion']}+, "
                         f"Fabric API {props['fabricApiVersion']} | [jar]({jars[1].name}?raw=1) · "
