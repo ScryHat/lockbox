@@ -70,7 +70,7 @@ notes to `CHANGELOG.md` on `main`. Use dotted numeric versions. Push a tag
 exactly matching `v<modVersion>` on a commit reachable from `main`, or choose
 **Run workflow** on `main` and check **Publish**. Manual runs default to
 build-only. The workflow copies both jars and updates the root catalog,
-Lockbox downloads and dated version changelog in
+Lockbox downloads, download-site requirements (`lockbox/mod.json`) and dated version changelog in
 [ScryHat/scryhat-mc-mods](https://github.com/ScryHat/scryhat-mc-mods).
 Existing releases are retained. Identical reruns need no new commit; different
 bytes at an existing path require a new mod version. No force pushes.

@@ -75,8 +75,9 @@ def publish(catalog, props, jars):
     mod = catalog / "lockbox"
     folder = mod / mc
     root_doc, mod_doc, version_doc = (path / "README.md" for path in (catalog, mod, folder))
+    metadata = mod / "mod.json"
     targets = [folder / jar.name for jar in jars]
-    for path in (mod, folder, root_doc, mod_doc, version_doc, *targets):
+    for path in (mod, folder, root_doc, mod_doc, version_doc, metadata, *targets):
         require(not path.is_symlink(), f"Refusing symlink: {path}")
     for jar, target in zip(jars, targets):
         require(not target.exists() or target.read_bytes() == jar.read_bytes(),
@@ -93,6 +94,17 @@ def publish(catalog, props, jars):
         releases.add((match[1], match[3]))
     versions = sorted({game for game, _ in releases}, key=version_key, reverse=True)
     latest = max((v for _, v in releases), key=version_key)
+    site = json.loads(metadata.read_text()) if metadata.exists() else {
+        "name": "Lockbox", "description": SUMMARY, "source": SOURCE, "side": "both", "requirements": {}
+    }
+    # The site stores one set of requirements per Minecraft version, not per mod release.
+    if version == max((v for game, v in releases if game == mc), key=version_key):
+        java = {"name": "Java", "min": props["javaVersion"]}
+        site["requirements"][mc] = {
+            "fabric": [{"name": "Fabric Loader", "min": props["fabricLoaderVersion"]},
+                       {"name": "Fabric API", "min": props["fabricApiVersion"]}, java],
+            "neoforge": [{"name": "NeoForge", "min": props["neoForgeVersion"]}, java],
+        }
     root = table_row(root_doc.read_text(), "| Mod | What it does | Minecraft | Loaders | Latest |",
                      "| [Lockbox](lockbox/)",
                      f"| [Lockbox](lockbox/) (`lockbox`) | {SUMMARY} | {', '.join(versions)} | Fabric, NeoForge | {latest} |")
@@ -128,6 +140,7 @@ def publish(catalog, props, jars):
             shutil.copyfile(jar, target)
     for path, text in ((root_doc, root), (mod_doc, overview), (version_doc, details)):
         path.write_text(text)
+    metadata.write_text(json.dumps(site, indent=2, ensure_ascii=False) + "\n")
 
 
 if __name__ == "__main__":
