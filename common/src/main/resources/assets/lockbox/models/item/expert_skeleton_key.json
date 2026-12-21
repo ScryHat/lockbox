@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "lockbox:item/expert_skeleton_key"
+  }
+}

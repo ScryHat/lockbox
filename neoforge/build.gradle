@@ -1,0 +1,35 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.143'
+}
+
+sourceSets {
+    gametest {
+        java.srcDir rootProject.file('common/src/gametest/java')
+        resources.srcDir rootProject.file('common/src/gametest/resources')
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+neoForge {
+    version = project.neoForgeVersion
+    addModdingDependenciesTo sourceSets.gametest
+    mods {
+        lockbox { sourceSet sourceSets.main }
+        lockbox_tests { sourceSet sourceSets.gametest }
+    }
+    runs {
+        server {
+            server()
+            loadedMods = [neoForge.mods.lockbox]
+            gameDirectory = file('build/server')
+            programArgument '--nogui'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gametest
+            gameDirectory = file('build/gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'lockbox_tests'
+        }
+    }
+}

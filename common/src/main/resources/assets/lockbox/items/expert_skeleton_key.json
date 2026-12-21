@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "lockbox:item/expert_skeleton_key"
+  }
+}

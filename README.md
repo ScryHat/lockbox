@@ -1,6 +1,6 @@
 # The Lockbox
 
-[Play The Lockbox](https://product17.github.io/lockbox/) or open
+[Play The Lockbox](https://scryhat.github.io/lockbox/) or open
 `docs/index.html` directly in a browser. The game uses plain JavaScript,
 HTML Canvas and CSS. All graphics are drawn locally. There are no build steps,
 network requests, external assets or Minecraft dependencies.
@@ -39,3 +39,281 @@ The original view is the default when your device requests reduced motion.
 
 Send just `docs/index.html` for offline play. GitHub Pages serves `/docs`
 from the `main` branch.
+
+## Minecraft 26.2: adventure map locks
+
+Use Java 25 and `./gradlew build`. Install the matching mod on **server and
+clients**, one runtime jar per installation:
+
+- `fabric/build/libs/lockbox-fabric-26.2-0.1.0.jar` (Fabric Loader 0.19.3 and Fabric API 0.156.0+26.2)
+- `neoforge/build/libs/lockbox-neoforge-26.2-0.1.0.jar` (NeoForge 26.2.0.41-beta)
+
+### Builds and release publishing
+
+[Lockbox jars](https://github.com/ScryHat/lockbox/actions/workflows/lockbox.yml)
+builds both loaders on mod, build or workflow changes pushed to any branch
+and on pull requests. Browser-only changes stay out of this workflow.
+All `v*` tags and manual runs also build. Download the `lockbox-<minecraft>-<version>`
+artifact for the two runtime jars. Branch and PR builds never publish.
+
+**One-time admin setup:** create a fine-grained token for a dedicated release
+account with access only to `ScryHat/scryhat-mc-mods`, **Contents: Read and
+write** plus automatic metadata read. The account must already have permission
+to push to the target `main`; obtain organization approval if required. In
+`ScryHat/lockbox` → Settings → Secrets and variables → Actions, add it as
+`SCRYHAT_MODS_TOKEN`. Protect `main`, workflow edits and `v*` tags so only
+trusted maintainers can release. The token is used only for the catalog push.
+Without it normal CI still builds and uploads jars.
+
+**Release:** update `gradle.properties` and add `## <modVersion>` release
+notes to `CHANGELOG.md` on `main`. Use dotted numeric versions. Push a tag
+exactly matching `v<modVersion>` on a commit reachable from `main`, or choose
+**Run workflow** on `main` and check **Publish**. Manual runs default to
+build-only. The workflow copies both jars and updates the root catalog,
+Lockbox downloads and dated version changelog in
+[ScryHat/scryhat-mc-mods](https://github.com/ScryHat/scryhat-mc-mods).
+Existing releases are retained. Identical reruns need no new commit; different
+bytes at an existing path require a new mod version. No force pushes.
+
+**Local dry run:** run `./gradlew build releaseJars`, then
+`python3 .github/catalog.py --catalog /path/to/disposable-catalog-copy`
+with Python 3.11+. The script checks both jars and writes only to that local
+copy. Omit `--catalog` to validate without writing.
+
+### Mapper walkthrough
+
+Place a normal or trapped chest, fill it, and close it. For example, if the
+chest is at `100 64 200`, run these as a mapper (permission level 2):
+
+```mcfunction
+/lockbox chest 100 64 200 lock journeyman
+/lockbox chest 100 64 200 inspect
+/give @s lockbox:lockpick 1
+```
+
+Right-click the chest with the pick in your **main hand**. Click **Start**,
+then click the lock or **Set Pin** when the moving white bar crosses the
+green band. Space also activates the current action. Work left to right.
+The bright center awards +1 second; three consecutive new pins award +5.
+Missing resets the streak. Regaining lost pins earns no time. The last
+pin unlocks the chest for everyone. Click **Open** or press Space to see
+that chest's real inventory. Closing the screen after winning leaves it unlocked.
+
+To skip the puzzle, give the player a matching or higher skeleton key instead:
+
+```mcfunction
+/give @s lockbox:journeyman_skeleton_key 1
+```
+
+Hold the key in your **main hand** and right-click the chest normally with
+the lid clear. The chest opens and stays unlocked for everyone. Survival and
+Adventure spend one key; Creative keeps it. A higher key works too, **even
+if that spends a Master key on a Novice lock**. A weaker key, a key in the
+offhand or inventory, a blocked lid or an already unlocked chest costs nothing.
+To remove the lock without a key, use `/lockbox chest 100 64 200 unlock`.
+
+Tiers in ascending order are `novice`, `apprentice`, `journeyman`, `expert`
+and `master`. Key IDs follow `lockbox:<tier>_skeleton_key`. Keys have no
+recipes or automatic distribution. Map authors decide where to supply them.
+
+### Enhanced lockpick and One Last Turn
+
+As an operator, use this **in chat** to give yourself an enhanced pick:
+
+```mcfunction
+/function lockbox:give_master_pick
+```
+
+The equivalent `/give` is longer than the chat limit. Paste this single line
+into a command block, or omit the leading slash in the server console.
+`@p` targets the nearest player; substitute a player name to choose one.
+
+```mcfunction
+/give @p lockbox:lockpick[attribute_modifiers=[{type:'lockbox:precision',id:'lockbox:p',amount:12,operation:'add_value',slot:'mainhand'},{type:'lockbox:control',id:'lockbox:c',amount:35,operation:'add_value',slot:'mainhand'},{type:'lockbox:chance',id:'lockbox:m',amount:3,operation:'add_value',slot:'mainhand'},{type:'lockbox:time',id:'lockbox:t',amount:10,operation:'add_value',slot:'mainhand'}],enchantments={'lockbox:one_last_turn':1,'minecraft:unbreaking':3,'minecraft:mending':1}] 1
+```
+
+This example adds 12 percentage points of green width, slows the bar by 35%,
+allows three more misses and adds 10 seconds. A default Master lock therefore
+has a 19–22% band, 4 allowed misses and 20 seconds. The four bonuses are
+player attributes, not enchantments. Modifiers on other equipped items also
+work; set `slot` to the appropriate slot and give each modifier its own ID.
+The server snapshots the gear and datapack bonuses when the puzzle opens.
+
+**One Last Turn** (`lockbox:one_last_turn`) is a single-level, lockpick-only
+treasure enchantment. It is not in normal enchanting or random loot. The
+first timeout or miss beyond the allowance triggers a chime and a gold
+banner **instead of** ending the round. Set pins stay set, the original
+timer and chances refill, and the streak resets. Regaining old progress
+still earns no bonuses. The second failure follows the usual jam/timeout rules.
+
+Once the gold banner appears, the original pick breaks at the end, even on
+success, cancellation, switching away or disconnect. Unbreaking, Mending,
+unbreakable and Creative cannot prevent this cost. A win still allows Open.
+Leaving before activation never grants a retry and uses normal wear rules.
+
+### Map boundaries
+
+Read the tier from the padlock finish and shape: **Novice** compact copper,
+**Apprentice** silver with clipped corners, **Journeyman** rectangular brass,
+**Expert** a tapered teal shield, and **Master** dark Netherite with reinforced
+edges. Normal and trapped
+chests show one padlock, centered on the front latch even on doubles. It
+stays visible through picking and jams, disappears on the final pin (before
+**Open**), a valid key or a mapper unlock, and changes immediately on relock.
+Observers receive only the tier or absence, never contents or jam history.
+
+Either half of a double chest addresses both halves. Locks are saved in the
+chest block entity (`lockbox:tier`) and travel with structure templates. A
+locked chest hides its inventory from players and blocks insertion and
+extraction through hoppers, Fabric transfer storage and NeoForge item handlers.
+Unlocking restores access to the existing contents. Commands cannot mark a
+chest with a vanilla lock; `unlock` only clears the Lockbox marker.
+
+Nothing is locked automatically. No world generation, loot tables, recipes
+or general block protection are added. Use Adventure mode or map rules for
+other blocks. Operator edits and mods that bypass normal break or inventory
+APIs are outside the protection boundary.
+
+### Breaking locked chests
+
+The top-level `locked_chest_break_behavior` in `data/lockbox/lockpicking/defaults.json`
+applies to Lockbox-locked normal and trapped chests only. Run `/reload`, then
+`/lockbox settings` to verify it. Changes apply to existing locks without
+placing them again. Unlocked chests and vanilla-only locks are unchanged.
+
+| Value | Player breaking and destructive explosions | Creative editing |
+| --- | --- | --- |
+| `prevent` (default, including older packs) | The chest remains locked and intact. | Removes the chest without drops. |
+| `destroy` | Contents are discarded without rolling loot. The empty chest block follows vanilla drop rules. | Removes the chest without drops. |
+| `drop` | Normal vanilla drops, including loose inventory or generated loot. | Contents spill; no chest item. |
+| `preserve` | One sealed chest item per broken half, no loose contents or extra chest item. | Same sealed drop. |
+
+With `preserve`, block drops must be enabled. A destructive explosion that
+breaks a chest produces a sealed item even when vanilla explosion decay
+would remove the shell. A sealed chest is still an item: collect it before
+it despawns. Place it in the **same world** to restore that half's inventory
+or pending loot table and seed, plus its lock tier. Player jams do not travel
+to a new placement. A surviving half stays locked. Unlock before breaking
+if you want ordinary drops.
+
+Only a single-use reference travels with the item. The contents live in
+`data/lockbox/preserved_chests.dat` in the world save; include it in backups.
+Copying the item does not duplicate the contents. Once redeemed, additional
+copies place empty chests. Lost items can leave an unclaimed entry in that
+save file. Do not use sealed chests as crafting ingredients or move them
+between worlds.
+
+Run isolated chest, timing, jam and durability tests with
+`./gradlew :fabric:runGameTest :neoforge:runGameTestServer`. On a desktop,
+`./gradlew :fabric:runClientGameTest` plays an isolated singleplayer world
+and saves screenshots under `fabric/build/run/clientGameTest/screenshots/`.
+
+### Picking attempts and jams
+
+The uncraftable lockpick has 100 durability. Escape before Start costs
+nothing. Once started, the timer runs continuously. Escape, disconnect,
+changing tools, leaving reach or losing access (including another player
+opening the lock first) ends that attempt with timeout wear but no jam.
+Keep the pick selected and the chest accessible through Open. The server
+checks both halves again before opening and never opens a replacement.
+
+These top-level fields in `data/lockbox/lockpicking/defaults.json` control
+new attempts (excerpt, not a complete override):
+
+```json
+{
+  "jam_reset_time": 20,
+  "jam_scope": "self",
+  "durability": {"per_pin": 1, "per_miss": 5, "failure_per_tier": 5}
+}
+```
+
+- `jam_reset_time`: positive gameplay minutes (up to 2147483647, fractional
+  ticks round up) or the string `"disabled"` for no automatic reset.
+  Default: 20 minutes, exactly 24,000 server game ticks after the jam.
+  Sleeping, changing daylight and time offline do not advance this timer.
+  It runs while the chest's chunk is unloaded and survives saves and restarts.
+- `jam_scope`: `"self"` blocks only the player who jammed the lock, tracked
+  by UUID. `"all"` blocks everyone. Only exceeding the allowed misses jams
+  the lock. A timeout, ordinary miss or wrong key never does. `/lockbox chest
+  100 64 200 inspect` shows shared and personal jam status. Both halves share
+  the restriction. Expiry only allows another attempt; it never changes the
+  lock or contents. A valid key or mapper unlock clears all jams. A newly
+  assigned lock or placed structure starts without jam history.
+- `durability`: each cost is an integer from 0 to 1000. Every successful pin
+  costs 1, including one regained after a setback. A miss costs 5 **instead**
+  of 1, including the last miss. Jam and timeout add `failure_per_tier` times
+  the tier number (Novice 1 through Master 5). For example, a Master jam
+  after one hit and two misses costs 36. Success adds no penalty. The original
+  pick takes the total once at the last pin, jam or timeout, using Minecraft
+  damage and break handling. Opening the inventory is not a second charge.
+
+The server generates the pins and judges each tap in milliseconds. The
+client sends an action and the age of its last rendered frame, not a hit
+result. The server bounds that age by elapsed time and measured latency
+plus 75 ms of scheduling tolerance (300 ms maximum total). Very high
+latency or frame stalls can still affect timing. Session IDs and revisions
+prevent old clicks advancing another pin. Reloading settings does not alter
+active attempts or existing jam deadlines.
+
+### Server settings
+
+The browser game above does not read datapacks. Minecraft settings use the
+same five presets except for their timers:
+**20 / 17.5 / 15 / 12.5 / 10 seconds**, Novice through Master.
+
+### Override example
+
+1. In the world's `datapacks/` folder, create `my-locks/pack.mcmeta`:
+
+   ```json
+   {"pack":{"description":"My Lockbox settings","min_format":[107,1],"max_format":[107,1]}}
+   ```
+
+2. Copy the **complete** [bundled defaults](common/src/main/resources/data/lockbox/lockpicking/defaults.json)
+   to `my-locks/data/lockbox/lockpicking/defaults.json`. For example, change
+   `tiers.apprentice.seconds` to `13.5` and `bonuses.time` to `2`.
+3. Run `/reload`, then `/lockbox settings` (permission level 2 or console).
+   Check the active source pack and Apprentice `startingSeconds=15.5`.
+   Use `/datapack list enabled` to check pack order. If disabled, run
+   `/datapack enable "file/my-locks" last`. Remove the override and reload
+   to return to the next highest priority file.
+
+The highest priority `lockbox:lockpicking/defaults.json` replaces the whole
+file, not individual fields. Older files can omit `locked_chest_break_behavior`,
+`jam_reset_time`, `jam_scope`
+or the whole `durability` object to use their defaults. Duplicate, unknown,
+missing required, mistyped or out-of-range values reject the entire file. The log and command
+report the error and the active source. Lockbox retains the last valid snapshot
+for this server, or the bundled defaults on invalid startup. A successful
+Minecraft `/reload` alone does not mean Lockbox accepted the file.
+
+### Fields
+
+- `tiers`: `novice`, `apprentice`, `journeyman`, `expert`, `master`. Each has
+  integer `pins` (1–100), `seconds` (0.001–86400), inclusive integer green
+  width percentages `green_min` and `green_max` (1–100), `speed` multiplier
+  (0.001–100), integer `allowed_misses` (0–10000; next miss fails) and integer
+  `pins_lost` per miss (0 through `pins`).
+- `movement`: `center_min` and `center_max` are fractions of the track from
+  the top (0–1); even the widest band must fit at both extremes. Multiply
+  `traversals_per_second` by tier speed and a per-pin multiplier between
+  `speed_min` and `speed_max` (each rate or multiplier 0.001–100). One
+  traversal is one way. `start_at_top_chance` is a probability (0–1).
+  Each minimum must be at most its maximum.
+- `rewards`: `perfect_inset` removes a fraction from **each** edge of the
+  green band (0 to less than 0.5; 0.36 leaves the center 28% before rounding).
+  `perfect_seconds` and `streak_seconds` (0–86400) default to +1 and +5;
+  `streak_pins` (integer 1–100) defaults to three consecutive new pins.
+  Intended rules: bonuses stack, misses reset the streak, regained pins pay nothing.
+- `input`: `hit_ms`, `miss_ms`, `unlock_ms`, `failure_ms` are integer delays
+  before the next input (0–60000 milliseconds).
+- `bonuses`: baseline `precision`, `control`, `chance` (0–100 points each)
+  and `time` (0–86400 seconds). All default to zero. On the server thread,
+  `Lockbox.settings(server).resolve(difficulty, equipment)` adds equipment
+  contributions field by field. Pass `LockpickingSettings.Bonuses.NONE` for
+  none. `lockbox:precision` adds percentage points to the green band, up to
+  the entire track. `lockbox:control` reduces speed by one percent per point
+  (80% maximum). `lockbox:chance` adds one allowed miss per whole point after
+  combining bonuses (up to 100 extra). `lockbox:time` adds seconds (up to
+  86400 extra). Reloads only affect future attempts.

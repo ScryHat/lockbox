@@ -1,0 +1,29 @@
+{
+  "locked_chest_break_behavior": "prevent",
+  "jam_reset_time": 20,
+  "jam_scope": "self",
+  "durability": {"per_pin": 1, "per_miss": 5, "failure_per_tier": 5},
+  "tiers": {
+    "novice":     {"pins": 3, "seconds": 20,   "green_min": 32, "green_max": 40, "speed": 1.4,  "allowed_misses": 5, "pins_lost": 0},
+    "apprentice": {"pins": 4, "seconds": 17.5, "green_min": 25, "green_max": 32, "speed": 1.65, "allowed_misses": 4, "pins_lost": 0},
+    "journeyman": {"pins": 5, "seconds": 15,   "green_min": 20, "green_max": 26, "speed": 1.9,  "allowed_misses": 3, "pins_lost": 1},
+    "expert":     {"pins": 6, "seconds": 12.5, "green_min": 15, "green_max": 21, "speed": 2.15, "allowed_misses": 2, "pins_lost": 2},
+    "master":     {"pins": 7, "seconds": 10,   "green_min": 7,  "green_max": 10, "speed": 4.8,  "allowed_misses": 1, "pins_lost": 0}
+  },
+  "movement": {
+    "center_min": 0.24,
+    "center_max": 0.76,
+    "traversals_per_second": 0.72,
+    "speed_min": 0.92,
+    "speed_max": 1.08,
+    "start_at_top_chance": 0.5
+  },
+  "rewards": {
+    "perfect_inset": 0.36,
+    "perfect_seconds": 1,
+    "streak_pins": 3,
+    "streak_seconds": 5
+  },
+  "input": {"hit_ms": 100, "miss_ms": 110, "unlock_ms": 500, "failure_ms": 500},
+  "bonuses": {"precision": 0, "control": 0, "chance": 0, "time": 0}
+}

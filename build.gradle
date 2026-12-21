@@ -1,0 +1,31 @@
+subprojects {
+    apply plugin: 'java'
+    group = 'io.github.product17.lockbox'
+    version = modVersion
+    base.archivesName = "lockbox-${project.name}-${minecraftVersion}"
+    java.toolchain.languageVersion = JavaLanguageVersion.of(javaVersion as int)
+    sourceSets.main {
+        java.srcDir rootProject.file('common/src/main/java')
+        resources.srcDir rootProject.file('common/src/main/resources')
+    }
+    def versions = [modVersion: modVersion, minecraftVersion: minecraftVersion,
+                    fabricLoaderVersion: fabricLoaderVersion, neoForgeVersion: neoForgeVersion,
+                    javaVersion: javaVersion, minecraftUpperBound: minecraftUpperBound]
+    processResources {
+        inputs.properties(versions)
+        filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) {
+            expand(versions)
+        }
+    }
+}
+
+// Stage only the runtime archive from each loader, never a wildcard over build/libs.
+tasks.register('releaseJars', Sync) {
+    into layout.buildDirectory.dir('release')
+    for (loader in ['fabric', 'neoforge']) {
+        def filename = "lockbox_${minecraftVersion}_${loader}_${modVersion}.jar"
+        from(project(":${loader}").tasks.named('jar').flatMap { it.archiveFile }) {
+            rename { filename }
+        }
+    }
+}

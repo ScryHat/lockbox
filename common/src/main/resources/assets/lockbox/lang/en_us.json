@@ -1,0 +1,18 @@
+{
+  "item.lockbox.sealed_chest": "Sealed %s",
+  "attribute.lockbox.precision": "Lockpick Precision",
+  "attribute.lockbox.control": "Lockpick Control",
+  "attribute.lockbox.chance": "Lockpick Chances",
+  "attribute.lockbox.time": "Lockpick Seconds",
+  "enchantment.lockbox.one_last_turn": "One Last Turn",
+  "screen.lockbox.picking": "The Lockbox",
+  "lockbox.requires": "Requires a %s or higher.",
+  "lockbox.jammed": "Jammed. A %s or higher still works.",
+  "lockbox.invalid": "Invalid Lockbox tier. Contact the map maker.",
+  "item.lockbox.lockpick": "Lockpick",
+  "item.lockbox.novice_skeleton_key": "Novice Skeleton Key",
+  "item.lockbox.apprentice_skeleton_key": "Apprentice Skeleton Key",
+  "item.lockbox.journeyman_skeleton_key": "Journeyman Skeleton Key",
+  "item.lockbox.expert_skeleton_key": "Expert Skeleton Key",
+  "item.lockbox.master_skeleton_key": "Master Skeleton Key"
+}

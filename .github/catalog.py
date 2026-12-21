@@ -1,0 +1,141 @@
+"""Validate Gradle's two runtime jars and optionally update a local catalog checkout."""
+
+import argparse
+import datetime
+import json
+from pathlib import Path
+import re
+import shutil
+import tomllib
+import zipfile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = "https://github.com/ScryHat/lockbox"
+SUMMARY = "Map-authored chest locks, skeleton keys and a timed lockpicking game."
+LOADERS = ("fabric", "neoforge")
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+def version_key(value):
+    return tuple(map(int, value.split(".")))
+
+
+def validate():
+    props = dict(line.split("=", 1) for line in (ROOT / "gradle.properties").read_text().splitlines()
+                 if line and not line.startswith("#"))
+    mc, version = props["minecraftVersion"], props["modVersion"]
+    for value in (mc, version):
+        require(re.fullmatch(r"\d+(?:\.\d+)+", value), f"Expected a dotted numeric version: {value}")
+    folder = ROOT / "build/release"
+    jars = [folder / f"lockbox_{mc}_{loader}_{version}.jar" for loader in LOADERS]
+    require(set(folder.glob("*.jar")) == set(jars), f"Expected exactly {jars}")
+    for loader, path in zip(LOADERS, jars):
+        with zipfile.ZipFile(path) as jar:
+            require(jar.testzip() is None and "io/github/product17/lockbox/Lockbox.class" in jar.namelist(),
+                    f"Not a Lockbox runtime jar: {path}")
+            if loader == "fabric":
+                meta = json.loads(jar.read("fabric.mod.json"))
+                require(meta["id"] == "lockbox" and meta["version"] == version
+                        and meta["depends"]["minecraft"] == mc
+                        and meta["depends"]["fabricloader"] == ">=" + props["fabricLoaderVersion"]
+                        and meta["depends"]["java"] == ">=" + props["javaVersion"], f"Wrong Fabric metadata: {path}")
+            else:
+                meta = tomllib.loads(jar.read("META-INF/neoforge.mods.toml").decode())
+                deps = {dep["modId"]: dep["versionRange"] for dep in meta["dependencies"]["lockbox"]}
+                require(meta["mods"][0]["modId"] == "lockbox" and meta["mods"][0]["version"] == version
+                        and deps["minecraft"] == f"[{mc},{props['minecraftUpperBound']})"
+                        and deps["neoforge"] == f"[{props['neoForgeVersion']},)", f"Wrong NeoForge metadata: {path}")
+    return props, jars
+
+
+def table_row(text, header, prefix, row):
+    """Replace our row or append it to the specified Markdown table. Leave other rows alone."""
+    lines = text.splitlines(keepends=True)
+    require(lines.count(header + "\n") == 1, f"Missing or ambiguous catalog table: {header}")
+    start = lines.index(header + "\n") + 2
+    end = start
+    while end < len(lines) and lines[end].startswith("|"):
+        end += 1
+    matches = [i for i in range(start, end) if lines[i].startswith(prefix)]
+    require(len(matches) <= 1, f"Duplicate release row: {prefix}")
+    if matches:
+        lines[matches[0]] = row + "\n"
+    else:
+        lines.insert(end, row + "\n")
+    return "".join(lines)
+
+
+def publish(catalog, props, jars):
+    mc, version = props["minecraftVersion"], props["modVersion"]
+    mod = catalog / "lockbox"
+    folder = mod / mc
+    root_doc, mod_doc, version_doc = (path / "README.md" for path in (catalog, mod, folder))
+    targets = [folder / jar.name for jar in jars]
+    for path in (mod, folder, root_doc, mod_doc, version_doc, *targets):
+        require(not path.is_symlink(), f"Refusing symlink: {path}")
+    for jar, target in zip(jars, targets):
+        require(not target.exists() or target.read_bytes() == jar.read_bytes(),
+                f"Refusing to overwrite a different release: {target}. Bump modVersion.")
+
+    changes = (ROOT / "CHANGELOG.md").read_text()
+    section = re.search(rf"^## {re.escape(version)}\n(.+?)(?=^## |\Z)", changes, re.M | re.S)
+    require(section and section[1].strip(), f"Add a ## {version} section to CHANGELOG.md")
+    notes = section[1].strip()
+    releases = {(mc, version)}
+    for path in mod.glob("*/*.jar"):
+        match = re.fullmatch(r"lockbox_(\d+(?:\.\d+)+)_(fabric|neoforge)_(\d+(?:\.\d+)+)\.jar", path.name)
+        require(match and match[1] == path.parent.name, f"Unexpected catalog layout: {path}")
+        releases.add((match[1], match[3]))
+    versions = sorted({game for game, _ in releases}, key=version_key, reverse=True)
+    latest = max((v for _, v in releases), key=version_key)
+    root = table_row(root_doc.read_text(), "| Mod | What it does | Minecraft | Loaders | Latest |",
+                     "| [Lockbox](lockbox/)",
+                     f"| [Lockbox](lockbox/) (`lockbox`) | {SUMMARY} | {', '.join(versions)} | Fabric, NeoForge | {latest} |")
+
+    mod_header = "| Minecraft | Mod version | Fabric | NeoForge | Changes |"
+    overview = mod_doc.read_text() if mod_doc.exists() else (
+        f"# Lockbox (`lockbox`)\n\n{SUMMARY}\n\n- **Source code:** <{SOURCE}>\n"
+        "- **Loaders:** Fabric and NeoForge (use one)\n- **Side:** server and every client\n\n"
+        f"## Downloads\n\n{mod_header}\n|---|---|---|---|---|\n\n"
+        "See each version's README for requirements and the [installation guide](../README.md#fabric-or-neoforge).\n")
+    links = " | ".join(f"[{label}]({mc}/{jar.name}?raw=1)"
+                       for label, jar in zip(("Fabric", "NeoForge"), jars))
+    overview = table_row(overview, mod_header, f"| {mc} | {version} |",
+                         f"| {mc} | {version} | {links} | [Changes]({mc}/README.md) |")
+
+    header = "| Mod version | Fabric | NeoForge | Java |"
+    details = version_doc.read_text() if version_doc.exists() else (
+        f"# Lockbox for Minecraft {mc}\n\nInstall one loader's jar on both the server and every client. "
+        "Back to [Lockbox](../README.md).\n\n## Downloads and requirements\n\n"
+        f"{header}\n|---|---|---|---|\n\n## Changelog\n")
+    details = table_row(details, header, f"| {version} |",
+                        f"| {version} | [jar]({jars[0].name}?raw=1) · Fabric Loader {props['fabricLoaderVersion']}+, "
+                        f"Fabric API {props['fabricApiVersion']} | [jar]({jars[1].name}?raw=1) · "
+                        f"NeoForge {props['neoForgeVersion']}+ | {props['javaVersion']}+ |")
+    require(details.count("## Changelog\n") == 1, f"Missing changelog in {version_doc}")
+    if f"### {version} (" not in details:
+        date = datetime.datetime.now(datetime.timezone.utc).date()
+        details = details.replace("## Changelog\n", f"## Changelog\n\n### {version} ({date})\n{notes}\n")
+
+    folder.mkdir(parents=True, exist_ok=True)
+    for jar, target in zip(jars, targets):
+        if not target.exists():
+            shutil.copyfile(jar, target)
+    for path, text in ((root_doc, root), (mod_doc, overview), (version_doc, details)):
+        path.write_text(text)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--catalog", type=Path, help="Update this local catalog copy; never commits or pushes")
+    args = parser.parse_args()
+    properties, artifacts = validate()
+    print(f"version={properties['modVersion']}")
+    print(f"minecraft={properties['minecraftVersion']}")
+    if args.catalog:
+        publish(args.catalog, properties, artifacts)

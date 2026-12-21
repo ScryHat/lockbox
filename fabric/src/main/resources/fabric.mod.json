@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "lockbox",
+  "version": "${modVersion}",
+  "name": "The Lockbox",
+  "environment": "*",
+  "mixins": ["lockbox.mixins.json"],
+  "entrypoints": {
+    "main": ["io.github.product17.lockbox.LockboxFabric"],
+    "client": ["io.github.product17.lockbox.LockboxFabricClient"]
+  },
+  "depends": {
+    "fabricloader": ">=${fabricLoaderVersion}",
+    "fabric-api": "*",
+    "minecraft": "${minecraftVersion}",
+    "java": ">=${javaVersion}"
+  }
+}

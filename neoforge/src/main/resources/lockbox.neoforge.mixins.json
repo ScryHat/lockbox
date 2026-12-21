@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.product17.lockbox.mixin.neo",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": ["TransactionalContainerMixin"],
+  "injectors": {"defaultRequire": 1}
+}

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "lockbox_tests",
+  "version": "1.0.0",
+  "entrypoints": {
+    "fabric-gametest": ["io.github.product17.lockbox.testing.FabricChestTests"],
+    "fabric-client-gametest": [
+      "io.github.product17.lockbox.testing.PreservedChestClientTest",
+      "io.github.product17.lockbox.testing.PadlockClientTest",
+      "io.github.product17.lockbox.testing.PuzzleClientTest"
+    ]
+  }
+}

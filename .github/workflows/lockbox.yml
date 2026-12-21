@@ -1,0 +1,117 @@
+name: Lockbox jars
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+    paths: &mod_paths
+      - 'common/**'
+      - 'fabric/**'
+      - 'neoforge/**'
+      - 'gradle/**'
+      - 'gradlew*'
+      - '*.gradle'
+      - 'gradle.properties'
+      - '.gitattributes'
+      - '.github/workflows/lockbox.yml'
+      - '.github/catalog.py'
+      - 'CHANGELOG.md'
+  pull_request:
+    paths: *mod_paths
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish this version from main to ScryHat/scryhat-mc-mods
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      minecraft: ${{ steps.check.outputs.minecraft }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - name: Build and stage installable jars
+        run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g build releaseJars
+      - name: Check both runtime manifests
+        id: check
+        run: python3 .github/catalog.py >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: lockbox-${{ steps.check.outputs.minecraft }}-${{ steps.check.outputs.version }}
+          path: build/release/*.jar
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: build
+    if: >-
+      github.repository == 'ScryHat/lockbox' &&
+      ((github.event_name == 'push' && github.ref == format('refs/tags/v{0}', needs.build.outputs.version)) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: lockbox-catalog
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require source on main
+        env:
+          MOD_VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "v$MOD_VERSION"
+          else
+            test "$GITHUB_REF" = refs/heads/main
+          fi
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: lockbox-${{ needs.build.outputs.minecraft }}-${{ needs.build.outputs.version }}
+          path: build/release
+      - name: Prepare catalog commit without write credentials
+        env:
+          MOD_VERSION: ${{ needs.build.outputs.version }}
+          MINECRAFT: ${{ needs.build.outputs.minecraft }}
+        run: |
+          git clone --depth 1 --branch main https://github.com/ScryHat/scryhat-mc-mods.git "$RUNNER_TEMP/catalog"
+          python3 .github/catalog.py --catalog "$RUNNER_TEMP/catalog"
+          cd "$RUNNER_TEMP/catalog"
+          git add -- README.md lockbox/README.md "lockbox/$MINECRAFT"
+          git diff --cached --check
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "lockbox $MOD_VERSION for Minecraft $MINECRAFT (Fabric, NeoForge)" \
+              -m 'Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>'
+          fi
+      - name: Push catalog main
+        env:
+          GH_TOKEN: ${{ secrets.SCRYHAT_MODS_TOKEN }}
+        run: |
+          cd "$RUNNER_TEMP/catalog"
+          if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
+            echo "Already published; no changes."
+            exit 0
+          fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Set SCRYHAT_MODS_TOKEN with Contents write for ScryHat/scryhat-mc-mods only."
+            exit 1
+          fi
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin HEAD:main

@@ -1,0 +1,38 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.17.17'
+}
+
+repositories { mavenCentral() }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
+    implementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+
+test { useJUnitPlatform() }
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'lockbox_tests'
+        enableGameTests = true
+        enableClientGameTests = true
+    }
+}
+
+sourceSets.gametest {
+    java.srcDir rootProject.file('common/src/gametest/java')
+    resources.srcDir rootProject.file('common/src/gametest/resources')
+}
+
+loom {
+    runs {
+        server {
+            server()
+            runDir 'build/server'
+        }
+    }
+}

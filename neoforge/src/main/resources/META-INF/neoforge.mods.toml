@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="lockbox"
+version="${modVersion}"
+displayName="The Lockbox"
+description="Map-authored chest locks, skeleton keys and datapack settings."
+
+[[mixins]]
+config="lockbox.mixins.json"
+
+[[mixins]]
+config="lockbox.neoforge.mixins.json"
+
+[[dependencies.lockbox]]
+modId="neoforge"
+type="required"
+versionRange="[${neoForgeVersion},)"
+
+[[dependencies.lockbox]]
+modId="minecraft"
+type="required"
+versionRange="[${minecraftVersion},${minecraftUpperBound})"
