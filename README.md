@@ -40,15 +40,16 @@ The original view is the default when your device requests reduced motion.
 Send just `docs/index.html` for offline play. GitHub Pages serves `/docs`
 from the `main` branch.
 
-## Minecraft 26.4: adventure map locks
+## Minecraft 26.4.1: adventure map locks
 
 Use Java 25 and `./gradlew build`. Install the matching mod on **server and
 clients**, one runtime jar per installation:
 
-- `fabric/build/libs/lockbox-fabric-26.4-0.2.0.jar` (Fabric Loader 0.20.1 and Fabric API 0.169.4+26.4)
-- `neoforge/build/libs/lockbox-neoforge-26.4-0.2.0.jar` (NeoForge 26.4.0.34-beta)
+- `fabric/build/libs/lockbox-fabric-26.4.1-0.2.1.jar` (Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1)
+- `neoforge/build/libs/lockbox-neoforge-26.4.1-0.2.1.jar` (NeoForge 26.4.1.4-beta)
 
-These jars target exactly Minecraft 26.4, not 26.4.1.
+These jars target exactly Minecraft 26.4.1. For Minecraft 26.4, use
+[Lockbox 0.2.0](https://github.com/ScryHat/scryhat-mc-mods/tree/main/mods/lockbox/26.4).
 
 ### Builds and release publishing
 
