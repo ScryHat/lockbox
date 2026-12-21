@@ -56,7 +56,9 @@ These jars target exactly Minecraft 26.4, not 26.4.1.
 builds both loaders on mod, build or workflow changes pushed to any branch
 and on pull requests. Browser-only changes stay out of this workflow.
 All `v*` tags and manual runs also build. Download the `lockbox-<minecraft>-<version>`
-artifact for the two runtime jars. Branch and PR builds never publish.
+artifact for the two runtime jars. **Successful mod updates pushed to `main`
+publish automatically**, including merged pull requests. Unmerged PRs and
+other branches only build; they never receive the catalog credential.
 
 **One-time admin setup:** create a fine-grained token for a dedicated release
 account with access only to `ScryHat/scryhat-mc-mods`, **Contents: Read and
@@ -67,11 +69,12 @@ to push to the target `main`; obtain organization approval if required. In
 trusted maintainers can release. The token is used only for the catalog push.
 Without it normal CI still builds and uploads jars.
 
-**Release:** update `gradle.properties` and add `## <modVersion>` release
-notes to `CHANGELOG.md` on `main`. Use dotted numeric versions. Push a tag
-exactly matching `v<modVersion>` on a commit reachable from `main`, or choose
-**Run workflow** on `main` and check **Publish**. Manual runs default to
-build-only. In [ScryHat/scryhat-mc-mods](https://github.com/ScryHat/scryhat-mc-mods),
+**Before merging or pushing changed binaries**, bump `modVersion` in
+`gradle.properties` and add `## <modVersion>` notes to `CHANGELOG.md` in
+the same change. Use dotted numeric versions. No tag is needed. You can also
+publish with a tag matching `v<modVersion>` on a commit reachable from `main`,
+or choose **Run workflow** on `main` and check **Publish**. Manual runs
+default to build-only. In [ScryHat/scryhat-mc-mods](https://github.com/ScryHat/scryhat-mc-mods),
 the workflow puts both jars and a dated changelog under `mods/lockbox/<minecraft>/`,
 updates the root catalog and `mods/lockbox/README.md` downloads table, and
 records the download-site requirements in `mods/lockbox/mod.json`.
