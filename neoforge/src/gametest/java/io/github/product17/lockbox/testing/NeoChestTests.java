@@ -25,7 +25,7 @@ public final class NeoChestTests {
         functions.register(bus);
         bus.addListener((RegisterGameTestsEvent event) -> {
             var environment = event.registerEnvironment(Identifier.parse("lockbox_tests:empty"));
-            event.registerTest(Identifier.parse("lockbox_tests:chests"), new FunctionGameTestInstance(chest.getKey(),
+            event.registerTest(Identifier.parse("lockbox_tests:chests"), new FunctionGameTestInstance(chest.key(),
                     new TestData<>(environment, Identifier.parse("lockbox_tests:room"), 40, 0, true)));
         });
     }

@@ -10,7 +10,7 @@ subprojects {
     }
     def versions = [modVersion: modVersion, minecraftVersion: minecraftVersion,
                     fabricLoaderVersion: fabricLoaderVersion, neoForgeVersion: neoForgeVersion,
-                    javaVersion: javaVersion, minecraftUpperBound: minecraftUpperBound]
+                    javaVersion: javaVersion, fabricApiVersion: fabricApiVersion]
     processResources {
         inputs.properties(versions)
         filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) {

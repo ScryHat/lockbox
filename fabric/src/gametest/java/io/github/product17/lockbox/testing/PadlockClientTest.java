@@ -15,7 +15,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import org.joml.Vector3f;
 import java.util.Locale;
 
@@ -61,7 +61,7 @@ public final class PadlockClientTest implements FabricClientGameTest {
             server.runCommand("item replace block 0 100 0 container.0 with minecraft:diamond 5");
             world.getConnection().waitForChunksRender();
             input.lookAt(POS);
-            input.pressKey(GLFW.GLFW_KEY_F1);
+            input.pressKey(InputConstants.KEY_F1);
             context.waitTicks(12);
             server.runCommand("lockbox chest 0 100 0 lock expert");
             waitForLock(context, POS, Difficulty.EXPERT);
@@ -88,21 +88,21 @@ public final class PadlockClientTest implements FabricClientGameTest {
             waitForLock(context, POS.east(), null);
             context.waitTicks(4);
             context.takeScreenshot("padlock-double-unlocked");
-            input.pressKey(GLFW.GLFW_KEY_F1);
+            input.pressKey(InputConstants.KEY_F1);
             server.runCommand("lockbox chest 1 100 0 lock master");
             waitForLock(context, POS, Difficulty.MASTER);
             server.runCommand("item replace entity @a weapon.mainhand with lockbox:master_skeleton_key");
             context.waitFor(client -> client.player.getMainHandItem().getItem() instanceof SkeletonKey);
             input.lookAt(POS);
             context.waitTicks(5);
-            input.pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            input.pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
             context.waitForScreen(ContainerScreen.class);
             waitForLock(context, POS, null);
             waitForLock(context, POS.east(), null);
-            input.pressKey(GLFW.GLFW_KEY_ESCAPE);
+            input.pressKey(InputConstants.KEY_ESCAPE);
             context.waitForScreen(null);
             world.getConnection().waitForServerboundPackets();
-            input.pressKey(GLFW.GLFW_KEY_F1);
+            input.pressKey(InputConstants.KEY_F1);
             context.waitTicks(14);
             server.runCommand("fill 0 100 0 1 100 0 minecraft:air");
             server.runCommand("setblock 0 100 0 minecraft:chest[facing=south,type=right]");
@@ -155,7 +155,7 @@ public final class PadlockClientTest implements FabricClientGameTest {
             world.getConnection().waitForChunksRender();
             context.waitTicks(12);
             context.takeScreenshot(TestScreenshotOptions.of("padlock-double-tier-lineup").withSize(3200, 1280));
-            input.pressKey(GLFW.GLFW_KEY_F1);
+            input.pressKey(InputConstants.KEY_F1);
         }
     }
 }

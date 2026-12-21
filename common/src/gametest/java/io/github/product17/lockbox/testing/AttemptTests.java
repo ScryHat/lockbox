@@ -132,8 +132,7 @@ final class AttemptTests {
         command(helper, POS, "inspect");
         var level = helper.getLevel();
         var pos = chest.getBlockPos();
-        var template = new StructureTemplate();
-        template.fillFromWorld(level, pos, new Vec3i(1, 1, 1), false, List.of());
+        var template = StructureTemplate.createFromWorld(level, pos, new Vec3i(1, 1, 1), "Lockbox", false, List.of());
         var copy = pos.south();
         template.placeInWorld(level, copy, copy, new StructurePlaceSettings(), level.getRandom(), 3);
         helper.assertTrue(ChestLocks.canPick((ChestBlockEntity) level.getBlockEntity(copy), first), "Copied jam");

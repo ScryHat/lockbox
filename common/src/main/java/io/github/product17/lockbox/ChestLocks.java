@@ -15,7 +15,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
@@ -265,7 +264,7 @@ public final class ChestLocks {
                 }
             }
             if (lastTurn && !pick.isEmpty()) {
-                var item = pick.getItem();
+                var item = pick.copy();
                 pick.shrink(1);
                 broken(item);
                 player.getInventory().setChanged();
@@ -276,7 +275,7 @@ public final class ChestLocks {
             return result;
         }
 
-        private void broken(Item item) {
+        private void broken(ItemStack item) {
             if (player.getMainHandItem() == pick) player.onEquippedItemBroken(item, EquipmentSlot.MAINHAND);
             else if (player.getOffhandItem() == pick) player.onEquippedItemBroken(item, EquipmentSlot.OFFHAND);
         }

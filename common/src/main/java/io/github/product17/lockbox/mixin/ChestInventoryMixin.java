@@ -8,7 +8,7 @@ import io.github.product17.lockbox.LockpickingSettings.BreakBehavior;
 import io.github.product17.lockbox.PreservedChests;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -56,7 +56,7 @@ abstract class ChestInventoryMixin extends RandomizableContainerBlockEntity impl
         lockbox$jams = jams;
     }
 
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    @Override public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         var tag = super.getUpdateTag(registries);
         if (!lockbox$tier.isEmpty()) {
             for (var tier : Difficulty.values()) {

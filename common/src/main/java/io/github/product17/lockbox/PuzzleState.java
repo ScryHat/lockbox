@@ -4,12 +4,12 @@ import io.github.product17.lockbox.LockpickingSettings.Difficulty;
 import io.github.product17.lockbox.LockpickingSettings.Round;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public record PuzzleState(long id, int revision, Stage stage, Difficulty difficulty, List<Pin> pins,
@@ -32,6 +32,10 @@ public record PuzzleState(long id, int revision, Stage stage, Difficulty difficu
     }
 
     public record Pin(int top, int bottom, int inset, double rate, boolean reversed) {
+        private static final StreamCodec<FriendlyByteBuf, Pin> CODEC = StreamCodec.ofMember(Pin::write, buf ->
+                new Pin(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readBoolean()));
+        private static final StreamCodec<FriendlyByteBuf, List<Pin>> LIST = CODEC.apply(ByteBufCodecs.list(100));
+
         static Pin generate(Round round, RandomSource random) {
             var movement = round.movement();
             var tier = round.tier();
@@ -82,7 +86,7 @@ public record PuzzleState(long id, int revision, Stage stage, Difficulty difficu
         b.writeVarInt(revision);
         b.writeEnum(stage);
         b.writeEnum(difficulty);
-        b.writeCollection(pins, (buf, pin) -> pin.write(buf));
+        Pin.LIST.encode(b, pins);
         b.writeVarInt(index);
         b.writeVarInt(missesLeft);
         b.writeVarInt(allowed);
@@ -102,8 +106,7 @@ public record PuzzleState(long id, int revision, Stage stage, Difficulty difficu
         int revision = b.readVarInt();
         Stage stage = b.readEnum(Stage.class);
         Difficulty tier = b.readEnum(Difficulty.class);
-        List<Pin> pins = b.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, 100), buf ->
-                new Pin(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readBoolean()));
+        List<Pin> pins = Pin.LIST.decode(b);
         return new PuzzleState(id, revision, stage, tier, List.copyOf(pins), b.readVarInt(), b.readVarInt(),
                 b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readLong(), b.readLong(), b.readLong(),
                 b.readVarInt(), b.readLong(), b.readLong(), b.readBoolean());

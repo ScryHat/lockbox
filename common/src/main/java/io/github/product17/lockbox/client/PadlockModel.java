@@ -58,8 +58,13 @@ public final class PadlockModel {
     public static void submit(Difficulty tier, ChestRenderState state, PoseStack pose, SubmitNodeCollector collector) {
         pose.pushPose();
         position(pose, state.facing, state.type);
-        collector.submitModelPart(MODELS.get(tier), pose, RenderTypes.entitySolid(TEXTURES.get(tier)), state.lightCoords,
-                OverlayTexture.NO_OVERLAY, null, -1, state.breakProgress);
+        var model = MODELS.get(tier);
+        var renderType = RenderTypes.entitySolid(TEXTURES.get(tier));
+        collector.submitModelPart(model, pose, renderType, state.lightCoords, OverlayTexture.NO_OVERLAY, null);
+        if (state.breakProgress != null) {
+            collector.order(1).submitCrumblingOverlay(model, pose, renderType, state.lightCoords,
+                    OverlayTexture.NO_OVERLAY, -1, state.breakProgress);
+        }
         pose.popPose();
     }
 }

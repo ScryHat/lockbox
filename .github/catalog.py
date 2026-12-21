@@ -43,12 +43,13 @@ def validate():
                 require(meta["id"] == "lockbox" and meta["version"] == version
                         and meta["depends"]["minecraft"] == mc
                         and meta["depends"]["fabricloader"] == ">=" + props["fabricLoaderVersion"]
+                        and meta["depends"]["fabric-api"] == ">=" + props["fabricApiVersion"]
                         and meta["depends"]["java"] == ">=" + props["javaVersion"], f"Wrong Fabric metadata: {path}")
             else:
                 meta = tomllib.loads(jar.read("META-INF/neoforge.mods.toml").decode())
                 deps = {dep["modId"]: dep["versionRange"] for dep in meta["dependencies"]["lockbox"]}
                 require(meta["mods"][0]["modId"] == "lockbox" and meta["mods"][0]["version"] == version
-                        and deps["minecraft"] == f"[{mc},{props['minecraftUpperBound']})"
+                        and deps["minecraft"] == f"[{mc}]"
                         and deps["neoforge"] == f"[{props['neoForgeVersion']},)", f"Wrong NeoForge metadata: {path}")
     return props, jars
 

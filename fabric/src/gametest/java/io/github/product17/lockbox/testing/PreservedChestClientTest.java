@@ -11,7 +11,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -46,7 +46,7 @@ public final class PreservedChestClientTest implements FabricClientGameTest {
             try (var input = getClass().getResourceAsStream("/" + file)) {
                 Files.createDirectories(pack.resolve(file).getParent());
                 Files.writeString(pack.resolve("pack.mcmeta"),
-                        "{\"pack\":{\"description\":\"Lockbox test\",\"min_format\":[107,1],\"max_format\":[107,1]}}");
+                        "{\"pack\":{\"description\":\"Lockbox test\",\"min_format\":[129,0],\"max_format\":[129,0]}}");
                 Files.writeString(pack.resolve(file), new String(input.readAllBytes(), StandardCharsets.UTF_8)
                         .replace("\"prevent\"", "\"preserve\""));
             } catch (IOException e) {
@@ -67,7 +67,7 @@ public final class PreservedChestClientTest implements FabricClientGameTest {
             context.waitFor(mc -> mc.player.getMainHandItem().is(Items.CHEST));
             context.getInput().lookAt(180, 28.4f);
             context.waitFor(mc -> mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(POS.below()));
-            context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
             PadlockClientTest.waitForLock(context, POS, Difficulty.EXPERT);
             context.waitFor(mc -> mc.player.getMainHandItem().isEmpty());
             server.runCommand("lockbox chest 0 100 0 unlock");

@@ -40,13 +40,15 @@ The original view is the default when your device requests reduced motion.
 Send just `docs/index.html` for offline play. GitHub Pages serves `/docs`
 from the `main` branch.
 
-## Minecraft 26.2: adventure map locks
+## Minecraft 26.4: adventure map locks
 
 Use Java 25 and `./gradlew build`. Install the matching mod on **server and
 clients**, one runtime jar per installation:
 
-- `fabric/build/libs/lockbox-fabric-26.2-0.1.0.jar` (Fabric Loader 0.19.3 and Fabric API 0.156.0+26.2)
-- `neoforge/build/libs/lockbox-neoforge-26.2-0.1.0.jar` (NeoForge 26.2.0.41-beta)
+- `fabric/build/libs/lockbox-fabric-26.4-0.2.0.jar` (Fabric Loader 0.20.1 and Fabric API 0.169.4+26.4)
+- `neoforge/build/libs/lockbox-neoforge-26.4-0.2.0.jar` (NeoForge 26.4.0.34-beta)
+
+These jars target exactly Minecraft 26.4, not 26.4.1.
 
 ### Builds and release publishing
 
@@ -271,7 +273,7 @@ same five presets except for their timers:
 1. In the world's `datapacks/` folder, create `my-locks/pack.mcmeta`:
 
    ```json
-   {"pack":{"description":"My Lockbox settings","min_format":[107,1],"max_format":[107,1]}}
+   {"pack":{"description":"My Lockbox settings","min_format":[129,0],"max_format":[129,0]}}
    ```
 
 2. Copy the **complete** [bundled defaults](common/src/main/resources/data/lockbox/lockpicking/defaults.json)

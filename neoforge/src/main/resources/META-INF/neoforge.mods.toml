@@ -22,4 +22,4 @@ versionRange="[${neoForgeVersion},)"
 [[dependencies.lockbox]]
 modId="minecraft"
 type="required"
-versionRange="[${minecraftVersion},${minecraftUpperBound})"
+versionRange="[${minecraftVersion}]"
