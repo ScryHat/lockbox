@@ -3,7 +3,6 @@ package io.github.product17.lockbox.testing;
 import io.github.product17.lockbox.ChestLocks;
 import io.github.product17.lockbox.SkeletonKey;
 import io.github.product17.lockbox.LockpickingSettings.Difficulty;
-import net.minecraft.advancements.predicates.ItemPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -11,7 +10,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.LockCode;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -136,8 +134,7 @@ public final class ChestTests {
         helper.useBlock(relative, player);
         helper.assertTrue(chest.canOpen(player) && player.getMainHandItem().getCount() == 1, "Survival trapped chest");
         var stack = new ItemStack(Items.TRAPPED_CHEST);
-        stack.set(DataComponents.LOCK, new LockCode(ItemPredicate.Builder.item()
-                .of(BuiltInRegistries.ITEM, Items.STICK).build()));
+        stack.set(DataComponents.LOCK, TestHelpers.vanillaLock(Items.STICK));
         chest.applyComponentsFromItemStack(stack);
         helper.assertTrue(command(helper, relative, "lock novice") == 0, "Replaced vanilla lock");
         command(helper, relative, "unlock");

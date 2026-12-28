@@ -32,17 +32,16 @@ public final class LockScreen extends CompatScreen {
 
     public static void receive(PuzzleState update, Consumer<Action> send) {
         var client = Minecraft.getInstance();
-        var gui = client.gui;
         if (update.stage() == Stage.READY) {
-            if (gui.screen() == null && client.player != null) gui.setScreen(new LockScreen(update, send));
+            if (Screens.current(client) == null && client.player != null) Screens.open(client, new LockScreen(update, send));
             else send.accept(new Action(update.id(), update.revision(), Button.CANCEL, 0));
             return;
         }
-        if (!(gui.screen() instanceof LockScreen screen) || screen.state.id() != update.id()
+        if (!(Screens.current(client) instanceof LockScreen screen) || screen.state.id() != update.id()
                 || screen.state.revision() >= update.revision()) return;
         if (update.stage() == Stage.CLOSED) {
             screen.closed = true;
-            gui.setScreen(null);
+            Screens.open(client, null);
             return;
         }
         screen.previousPin = screen.state.index();
@@ -58,16 +57,16 @@ public final class LockScreen extends CompatScreen {
         switch (update.stage()) {
             case LAST_TURN -> {
                 screen.popupBonus = 0;
-                sound.play(ClientCompat.chime(1.5f));
-                sound.play(ClientCompat.chime(1));
+                sound.play(Sounds.chime(1.5f));
+                sound.play(Sounds.chime(1));
             }
             case HIT, PERFECT, WON -> {
-                sound.play(ClientCompat.sound(SoundEvents.TRIPWIRE_CLICK_ON, 1.45f));
-                if (update.stage() == Stage.WON) sound.play(ClientCompat.sound(SoundEvents.IRON_TRAPDOOR_OPEN, 0.75f));
+                sound.play(Sounds.sound(SoundEvents.TRIPWIRE_CLICK_ON, 1.45f));
+                if (update.stage() == Stage.WON) sound.play(Sounds.sound(SoundEvents.IRON_TRAPDOOR_OPEN, 0.75f));
             }
-            case MISS -> ClientCompat.chainHit(0.65f).ifPresent(sound::play);
-            case JAMMED -> ClientCompat.chainBreak(1.3f).ifPresent(sound::play);
-            case TIMEOUT -> sound.play(ClientCompat.sound(SoundEvents.CHEST_LOCKED, 0.8f));
+            case MISS -> Sounds.chainHit(0.65f).ifPresent(sound::play);
+            case JAMMED -> Sounds.chainBreak(1.3f).ifPresent(sound::play);
+            case TIMEOUT -> sound.play(Sounds.sound(SoundEvents.CHEST_LOCKED, 0.8f));
             default -> {}
         }
     }

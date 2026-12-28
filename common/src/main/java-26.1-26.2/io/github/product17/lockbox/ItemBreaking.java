@@ -1,0 +1,22 @@
+package io.github.product17.lockbox;
+
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.function.Consumer;
+
+/** Minecraft 26.1 and 26.2 report the item, not the stack, that broke. */
+final class ItemBreaking {
+    static void hurtAndBreak(ItemStack stack, int wear, ServerLevel level, ServerPlayer player, Consumer<ItemStack> broken) {
+        stack.hurtAndBreak(wear, level, player, item -> broken.accept(new ItemStack(item)));
+    }
+
+    static void onBroken(Player player, ItemStack item, EquipmentSlot slot) {
+        player.onEquippedItemBroken(item.getItem(), slot);
+    }
+
+    private ItemBreaking() {}
+}

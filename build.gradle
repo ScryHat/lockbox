@@ -12,7 +12,7 @@ if (project.hasProperty('newestPatch')) {
         ext.set(name.uncapitalize(), line["newest${name}"])
     }
 }
-ext.mcLine = mc
+ext.lineSources = line.sources.split(',') as List
 
 subprojects {
     apply plugin: 'java'
@@ -22,8 +22,11 @@ subprojects {
     java.toolchain.languageVersion = JavaLanguageVersion.of(javaVersion as int)
     sourceSets.main {
         java.srcDir rootProject.file('common/src/main/java')
-        // Code for APIs that differ between lines. Every line has the same classes here.
-        java.srcDir rootProject.file("common/src/main/java-${mcLine}")
+        // Code for APIs that differ between lines. A line gets the same classes from its folders as every other line.
+        for (folder in lineSources) {
+            java.srcDir rootProject.file("common/src/main/java-${folder}")
+            java.srcDir "src/main/java-${folder}"
+        }
         resources.srcDir rootProject.file('common/src/main/resources')
     }
     def versions = [modVersion: modVersion, minecraftVersion: minecraftVersion,

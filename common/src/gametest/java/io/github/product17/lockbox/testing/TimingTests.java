@@ -153,7 +153,7 @@ final class TimingTests {
         var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
         var saved = ItemStack.CODEC.encodeStart(ops, tool).getOrThrow();
         var restored = ItemStack.CODEC.parse(ops, saved).getOrThrow();
-        var owner = helper.makeMockServerPlayer(GameType.ADVENTURE);
+        var owner = TestHelpers.mockPlayer(helper, GameType.ADVENTURE);
         owner.setPos(player.position());
         owner.setItemInHand(InteractionHand.MAIN_HAND, restored);
         helper.assertTrue(ChestLocks.beginPicking(chest, owner).isEmpty(), "Saved commitment reused");

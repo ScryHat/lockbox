@@ -269,15 +269,15 @@ public final class ChestLocks {
                 broken(item);
                 player.getInventory().setChanged();
             } else if (wear > 0 && !player.hasInfiniteMaterials()) {
-                Compat.hurtAndBreak(pick, wear, (ServerLevel) player.level(), player instanceof ServerPlayer server ? server : null, this::broken);
+                ItemBreaking.hurtAndBreak(pick, wear, (ServerLevel) player.level(), player instanceof ServerPlayer server ? server : null, this::broken);
                 player.getInventory().setChanged();
             }
             return result;
         }
 
         private void broken(ItemStack item) {
-            if (player.getMainHandItem() == pick) Compat.onBroken(player, item, EquipmentSlot.MAINHAND);
-            else if (player.getOffhandItem() == pick) Compat.onBroken(player, item, EquipmentSlot.OFFHAND);
+            if (player.getMainHandItem() == pick) ItemBreaking.onBroken(player, item, EquipmentSlot.MAINHAND);
+            else if (player.getOffhandItem() == pick) ItemBreaking.onBroken(player, item, EquipmentSlot.OFFHAND);
         }
     }
 

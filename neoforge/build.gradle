@@ -5,7 +5,7 @@ plugins {
 sourceSets {
     gametest {
         java.srcDir rootProject.file('common/src/gametest/java')
-        java.srcDir rootProject.file("common/src/gametest/java-${mcLine}")
+        lineSources.each { java.srcDir rootProject.file("common/src/gametest/java-${it}") }
         resources.srcDir rootProject.file('common/src/gametest/resources')
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
