@@ -11,6 +11,7 @@ on:
       - 'gradle/**'
       - 'gradlew*'
       - '*.gradle'
+      - 'versions/**'
       - 'gradle.properties'
       - '.gitattributes'
       - '.github/workflows/lockbox.yml'
@@ -31,11 +32,15 @@ permissions:
 
 jobs:
   build:
+    name: build (${{ matrix.mc }})
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['26.2', '26.4']
     outputs:
       version: ${{ steps.check.outputs.version }}
-      minecraft: ${{ steps.check.outputs.minecraft }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -46,21 +51,50 @@ jobs:
           java-version: '25'
           cache: gradle
       - name: Build and stage installable jars
-        run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g build releaseJars
+        run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g -Pmc=${{ matrix.mc }} build releaseJars
       - name: Check both runtime manifests
         id: check
-        run: python3 .github/catalog.py >> "$GITHUB_OUTPUT"
+        run: python3 .github/catalog.py --mc ${{ matrix.mc }} >> "$GITHUB_OUTPUT"
       - name: Test catalog layout and repeat publication
         run: python3 .github/test_catalog.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: lockbox-${{ steps.check.outputs.minecraft }}-${{ steps.check.outputs.version }}
-          path: build/release/*.jar
+          name: lockbox-${{ matrix.mc }}-${{ steps.check.outputs.version }}
+          path: build/release/${{ matrix.mc }}/*.jar
           if-no-files-found: error
           compression-level: 0
 
+  # Each line's jars are built for its first release, and must also work on its newest patch.
+  test:
+    name: test (${{ matrix.mc }}${{ matrix.patch && ' newest patch' || '' }}, ${{ matrix.loader }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['26.2', '26.4']
+        loader: [fabric, neoforge]
+        patch: [false]
+        include:
+          - {mc: '26.4', loader: fabric, patch: true}
+          - {mc: '26.4', loader: neoforge, patch: true}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - name: Run the game tests
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g
+          -Pmc=${{ matrix.mc }} ${{ matrix.patch && '-PnewestPatch' || '' }}
+          ${{ matrix.loader == 'fabric' && ':fabric:runGameTest' || ':neoforge:runGameTestServer' }}
+
   publish:
-    needs: build
+    needs: [build, test]
     if: >-
       github.repository == 'ScryHat/lockbox' &&
       ((github.event_name == 'push' && !github.event.deleted &&
@@ -88,21 +122,24 @@ jobs:
           fi
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
-          name: lockbox-${{ needs.build.outputs.minecraft }}-${{ needs.build.outputs.version }}
-          path: build/release
+          name: lockbox-26.2-${{ needs.build.outputs.version }}
+          path: build/release/26.2
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: lockbox-26.4-${{ needs.build.outputs.version }}
+          path: build/release/26.4
       - name: Prepare catalog commit without write credentials
         env:
           MOD_VERSION: ${{ needs.build.outputs.version }}
-          MINECRAFT: ${{ needs.build.outputs.minecraft }}
         run: |
           git clone --depth 1 --branch main https://github.com/ScryHat/scryhat-mc-mods.git "$RUNNER_TEMP/catalog"
           python3 .github/catalog.py --catalog "$RUNNER_TEMP/catalog"
           cd "$RUNNER_TEMP/catalog"
-          git add -- README.md mods/lockbox/README.md mods/lockbox/mod.json "mods/lockbox/$MINECRAFT"
+          git add -- README.md mods/lockbox
           git diff --cached --check
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m "lockbox $MOD_VERSION for Minecraft $MINECRAFT (Fabric, NeoForge)" \
+              commit -m "lockbox $MOD_VERSION for Minecraft 26.2 and 26.4 (Fabric, NeoForge)" \
               -m 'Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>'
           fi
       - name: Push catalog main

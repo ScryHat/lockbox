@@ -25,13 +25,27 @@ def version_key(value):
     return tuple(map(int, value.split(".")))
 
 
-def validate():
-    props = dict(line.split("=", 1) for line in (ROOT / "gradle.properties").read_text().splitlines()
-                 if line and not line.startswith("#"))
+def read_properties(path):
+    return dict(line.split("=", 1) for line in path.read_text().splitlines() if line and not line.startswith("#"))
+
+
+def lines():
+    """The Minecraft lines this source builds jars for, oldest first."""
+    return sorted((path.stem for path in (ROOT / "versions").glob("*.properties")), key=version_key)
+
+
+def supported(props):
+    """The Minecraft versions the jars are tested on, for people to read: "26.4 and 26.4.1"."""
+    mc = props["minecraftVersion"]
+    return " and ".join(dict.fromkeys((mc, props.get("newestMinecraftVersion", mc))))
+
+
+def validate(line):
+    props = read_properties(ROOT / "gradle.properties") | read_properties(ROOT / f"versions/{line}.properties")
     mc, version = props["minecraftVersion"], props["modVersion"]
     for value in (mc, version):
         require(re.fullmatch(r"\d+(?:\.\d+)+", value), f"Expected a dotted numeric version: {value}")
-    folder = ROOT / "build/release"
+    folder = ROOT / "build/release" / mc
     jars = [folder / f"lockbox_{mc}_{loader}_{version}.jar" for loader in LOADERS]
     require(set(folder.glob("*.jar")) == set(jars), f"Expected exactly {jars}")
     for loader, path in zip(LOADERS, jars):
@@ -41,7 +55,7 @@ def validate():
             if loader == "fabric":
                 meta = json.loads(jar.read("fabric.mod.json"))
                 require(meta["id"] == "lockbox" and meta["version"] == version
-                        and meta["depends"]["minecraft"] == mc
+                        and meta["depends"]["minecraft"] == "~" + mc
                         and meta["depends"]["fabricloader"] == ">=" + props["fabricLoaderVersion"]
                         and meta["depends"]["fabric-api"] == ">=" + props["fabricApiVersion"]
                         and meta["depends"]["java"] == ">=" + props["javaVersion"], f"Wrong Fabric metadata: {path}")
@@ -49,7 +63,7 @@ def validate():
                 meta = tomllib.loads(jar.read("META-INF/neoforge.mods.toml").decode())
                 deps = {dep["modId"]: dep["versionRange"] for dep in meta["dependencies"]["lockbox"]}
                 require(meta["mods"][0]["modId"] == "lockbox" and meta["mods"][0]["version"] == version
-                        and deps["minecraft"] == f"[{mc}]"
+                        and deps["minecraft"] == f"[{mc},{props['minecraftUpperBound']})"
                         and deps["neoforge"] == f"[{props['neoForgeVersion']},)", f"Wrong NeoForge metadata: {path}")
     return props, jars
 
@@ -108,6 +122,10 @@ def publish(catalog, props, jars):
                        {"name": "Fabric API", "min": props["fabricApiVersion"]}, java],
             "neoforge": [{"name": "NeoForge", "min": props["neoForgeVersion"]}, java],
         }
+    # Patches this folder's jars also run on, so the site offers them there. Ones added by earlier releases stay.
+    patches = {*site.get("worksOn", {}).get(mc, []), props.get("newestMinecraftVersion", mc)} - {mc}
+    if patches:
+        site.setdefault("worksOn", {})[mc] = sorted(patches, key=version_key)
     root = table_row(root_doc.read_text(), "| Mod | What it does | Minecraft | Loaders | Latest |",
                      "| [Lockbox](mods/lockbox/)",
                      f"| [Lockbox](mods/lockbox/) (`lockbox`) | {SUMMARY} | {', '.join(versions)} | Fabric, NeoForge | {latest} |")
@@ -132,12 +150,13 @@ def publish(catalog, props, jars):
         "[NeoForge](../../../README.md#installing-a-neoforge-mod).\n\n## Changelog\n")
     details = table_row(details, header, f"| {version} |",
                         f"| {version} | [jar]({jars[0].name}?raw=1) · Fabric Loader {props['fabricLoaderVersion']}+, "
-                        f"Fabric API {props['fabricApiVersion']} | [jar]({jars[1].name}?raw=1) · "
+                        f"Fabric API {props['fabricApiVersion']} or newer for your Minecraft version | [jar]({jars[1].name}?raw=1) · "
                         f"NeoForge {props['neoForgeVersion']}+ | {props['javaVersion']}+ |")
     require(details.count("## Changelog\n") == 1, f"Missing changelog in {version_doc}")
     if f"### {version} (" not in details:
         date = datetime.datetime.now(datetime.timezone.utc).date()
-        details = details.replace("## Changelog\n", f"## Changelog\n\n### {version} ({date})\n{notes}\n")
+        details = details.replace("## Changelog\n", f"## Changelog\n\n### {version} ({date})\n"
+                                  f"Works on Minecraft {supported(props)}.\n\n{notes}\n")
 
     folder.mkdir(parents=True, exist_ok=True)
     for jar, target in zip(jars, targets):
@@ -151,9 +170,11 @@ def publish(catalog, props, jars):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--catalog", type=Path, help="Update this local catalog copy; never commits or pushes")
+    parser.add_argument("--mc", action="append", choices=lines(), help="Only this Minecraft line; repeatable")
     args = parser.parse_args()
-    properties, artifacts = validate()
-    print(f"version={properties['modVersion']}")
-    print(f"minecraft={properties['minecraftVersion']}")
+    # Validate every line before publishing any.
+    releases = [validate(line) for line in args.mc or lines()]
+    print(f"version={releases[0][0]['modVersion']}")
     if args.catalog:
-        publish(args.catalog, properties, artifacts)
+        for properties, artifacts in releases:
+            publish(args.catalog, properties, artifacts)

@@ -12,7 +12,7 @@
   "depends": {
     "fabricloader": ">=${fabricLoaderVersion}",
     "fabric-api": ">=${fabricApiVersion}",
-    "minecraft": "${minecraftVersion}",
+    "minecraft": "~${minecraftVersion}",
     "java": ">=${javaVersion}"
   }
 }

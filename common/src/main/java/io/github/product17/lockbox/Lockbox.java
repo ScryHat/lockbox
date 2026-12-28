@@ -3,7 +3,6 @@ package io.github.product17.lockbox;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.logging.LogUtils;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -73,7 +72,7 @@ public final class Lockbox {
     }
 
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("lockbox").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+        dispatcher.register(Commands.literal("lockbox").requires(Compat.gamemaster())
                 .then(ChestLocks.commands())
                 .then(Commands.literal("settings").executes(context -> {
                     var source = context.getSource();

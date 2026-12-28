@@ -6,6 +6,7 @@ import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -25,7 +26,7 @@ public final class NeoChestTests {
         functions.register(bus);
         bus.addListener((RegisterGameTestsEvent event) -> {
             var environment = event.registerEnvironment(Identifier.parse("lockbox_tests:empty"));
-            event.registerTest(Identifier.parse("lockbox_tests:chests"), new FunctionGameTestInstance(chest.key(),
+            event.registerTest(Identifier.parse("lockbox_tests:chests"), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, chest.getId()),
                     new TestData<>(environment, Identifier.parse("lockbox_tests:room"), 40, 0, true)));
         });
     }

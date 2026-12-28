@@ -4,7 +4,6 @@ import io.github.product17.lockbox.ChestLocks;
 import io.github.product17.lockbox.Lockbox;
 import io.github.product17.lockbox.LockpickingSettings;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
@@ -17,10 +16,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.OptionalDouble;
 
@@ -132,7 +129,7 @@ final class AttemptTests {
         command(helper, POS, "inspect");
         var level = helper.getLevel();
         var pos = chest.getBlockPos();
-        var template = StructureTemplate.createFromWorld(level, pos, new Vec3i(1, 1, 1), "Lockbox", false, List.of());
+        var template = TestCompat.template(level, pos);
         var copy = pos.south();
         template.placeInWorld(level, copy, copy, new StructurePlaceSettings(), level.getRandom(), 3);
         helper.assertTrue(ChestLocks.canPick((ChestBlockEntity) level.getBlockEntity(copy), first), "Copied jam");
