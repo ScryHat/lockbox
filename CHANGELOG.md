@@ -1,5 +1,10 @@
 # Lockbox releases
 
+## 0.2.2
+
+- One release for Minecraft Java Edition 26.2 and 26.4. Each jar also runs on that version's patches, so the 26.4 jar covers 26.4.1. No gameplay changes on 26.4.
+- Minecraft 26.2 now has the same version of Lockbox as 26.4.
+
 ## 0.2.1
 
 - Updates both loaders to Minecraft Java Edition 26.4.1 with Fabric API 0.170.0+26.4.1 or NeoForge 26.4.1.4-beta. No gameplay changes.

@@ -7,18 +7,15 @@ import io.github.product17.lockbox.PuzzleState.Button;
 import io.github.product17.lockbox.PuzzleState.Stage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.function.Consumer;
 
-public final class LockScreen extends Screen {
+public final class LockScreen extends CompatScreen {
     private final Consumer<Action> send;
     private PuzzleState state;
     private long received, frame, popupStart, popupBonus;
@@ -61,16 +58,16 @@ public final class LockScreen extends Screen {
         switch (update.stage()) {
             case LAST_TURN -> {
                 screen.popupBonus = 0;
-                sound.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME, 1.5f, 0.25f));
-                sound.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME));
+                sound.play(ClientCompat.chime(1.5f));
+                sound.play(ClientCompat.chime(1));
             }
             case HIT, PERFECT, WON -> {
-                sound.play(SimpleSoundInstance.forUI(Holder.direct(SoundEvents.TRIPWIRE_CLICK_ON), 1.45f, 0.25f));
-                if (update.stage() == Stage.WON) sound.play(SimpleSoundInstance.forUI(Holder.direct(SoundEvents.IRON_TRAPDOOR_OPEN), 0.75f, 0.25f));
+                sound.play(ClientCompat.sound(SoundEvents.TRIPWIRE_CLICK_ON, 1.45f));
+                if (update.stage() == Stage.WON) sound.play(ClientCompat.sound(SoundEvents.IRON_TRAPDOOR_OPEN, 0.75f));
             }
-            case MISS -> SoundEvents.CHAIN.hitSound().ifPresent(hit -> sound.play(SimpleSoundInstance.forUI(hit, 0.65f, 0.25f)));
-            case JAMMED -> SoundEvents.CHAIN.breakSound().ifPresent(snap -> sound.play(SimpleSoundInstance.forUI(snap, 1.3f, 0.25f)));
-            case TIMEOUT -> sound.play(SimpleSoundInstance.forUI(Holder.direct(SoundEvents.CHEST_LOCKED), 0.8f, 0.25f));
+            case MISS -> ClientCompat.chainHit(0.65f).ifPresent(sound::play);
+            case JAMMED -> ClientCompat.chainBreak(1.3f).ifPresent(sound::play);
+            case TIMEOUT -> sound.play(ClientCompat.sound(SoundEvents.CHEST_LOCKED, 0.8f));
             default -> {}
         }
     }
@@ -120,7 +117,7 @@ public final class LockScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (!event.isLeftMouse()) return false;
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
         double x = (event.x() - left) / scale, y = (event.y() - top) / scale;
         if ((x >= 73 && x < 227 && y >= 224 && y < 256)
                 || (state.stage() != Stage.WON && x >= 6 && x < 294 && y >= 10 && y < 219)) press();
@@ -130,10 +127,10 @@ public final class LockScreen extends Screen {
     public PuzzleState state() { return state; }
     public long frameAge() { return frame; }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor g) {
+    @Override protected void extract(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         long now = PuzzleSessions.now();
         if (!waiting) frame = now - received;
-        float x = (g.mouseX() - left) / scale, y = (g.mouseY() - top) / scale;
+        float x = (mouseX - left) / scale, y = (mouseY - top) / scale;
         g.pose().pushMatrix();
         g.pose().translate(left, top).scale(scale);
         new LockArt(g, font, state, frame).draw(previousPin, waiting,

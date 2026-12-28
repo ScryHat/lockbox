@@ -46,7 +46,7 @@ public final class PreservedChestClientTest implements FabricClientGameTest {
             try (var input = getClass().getResourceAsStream("/" + file)) {
                 Files.createDirectories(pack.resolve(file).getParent());
                 Files.writeString(pack.resolve("pack.mcmeta"),
-                        "{\"pack\":{\"description\":\"Lockbox test\",\"min_format\":[129,0],\"max_format\":[129,0]}}");
+                        "{\"pack\":{\"description\":\"Lockbox test\",\"min_format\":[107,1],\"max_format\":[129,0]}}");
                 Files.writeString(pack.resolve(file), new String(input.readAllBytes(), StandardCharsets.UTF_8)
                         .replace("\"prevent\"", "\"preserve\""));
             } catch (IOException e) {

@@ -5,6 +5,7 @@ plugins {
 sourceSets {
     gametest {
         java.srcDir rootProject.file('common/src/gametest/java')
+        java.srcDir rootProject.file("common/src/gametest/java-${mcLine}")
         resources.srcDir rootProject.file('common/src/gametest/resources')
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output

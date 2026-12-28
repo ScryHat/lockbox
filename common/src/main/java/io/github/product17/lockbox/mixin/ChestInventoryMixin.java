@@ -8,7 +8,6 @@ import io.github.product17.lockbox.LockpickingSettings.BreakBehavior;
 import io.github.product17.lockbox.PreservedChests;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -30,7 +29,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ChestBlockEntity.class)
 abstract class ChestInventoryMixin extends RandomizableContainerBlockEntity implements ChestLock {
-    @Unique private static final String LOCKBOX_APPEARANCE = "lockbox:appearance";
     @Unique private String lockbox$tier = "";
     @Unique private LockJams lockbox$jams;
     @Unique private boolean lockbox$dropping;
@@ -56,26 +54,13 @@ abstract class ChestInventoryMixin extends RandomizableContainerBlockEntity impl
         lockbox$jams = jams;
     }
 
-    @Override public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
-        var tag = super.getUpdateTag(registries);
-        if (!lockbox$tier.isEmpty()) {
-            for (var tier : Difficulty.values()) {
-                if (tier.name().equalsIgnoreCase(lockbox$tier)) {
-                    tag.putByte(LOCKBOX_APPEARANCE, (byte) (tier.ordinal() + 1));
-                    break;
-                }
-            }
-        }
-        return tag;
-    }
-
     @Override public Packet<ClientGamePacketListener> getUpdatePacket() {
         if (!lockbox$tier.isEmpty()) return ClientboundBlockEntityDataPacket.create(this);
         if (!lockbox$sendClear) return super.getUpdatePacket();
         lockbox$sendClear = false;
         return ClientboundBlockEntityDataPacket.create(this, (entity, registries) -> {
             var tag = new CompoundTag();
-            tag.putByte(LOCKBOX_APPEARANCE, (byte) 0);
+            tag.putByte(ChestLock.APPEARANCE, (byte) 0);
             return tag;
         });
     }
@@ -83,7 +68,7 @@ abstract class ChestInventoryMixin extends RandomizableContainerBlockEntity impl
     @Inject(method = "loadAdditional", at = @At("HEAD"), cancellable = true)
     private void lockbox$readVisual(ValueInput input, CallbackInfo callback) {
         if (level == null || !level.isClientSide()) return;
-        int rank = input.getByteOr(LOCKBOX_APPEARANCE, (byte) -1);
+        int rank = input.getByteOr(ChestLock.APPEARANCE, (byte) -1);
         if (rank >= 0) {
             var tiers = Difficulty.values();
             lockbox$appearance = rank > 0 && rank <= tiers.length ? tiers[rank - 1] : null;

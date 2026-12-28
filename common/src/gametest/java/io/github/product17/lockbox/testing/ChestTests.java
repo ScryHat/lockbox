@@ -5,7 +5,6 @@ import io.github.product17.lockbox.SkeletonKey;
 import io.github.product17.lockbox.LockpickingSettings.Difficulty;
 import net.minecraft.advancements.predicates.ItemPredicate;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Vec3i;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -24,10 +23,8 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
@@ -46,7 +43,7 @@ public final class ChestTests {
         var pos = helper.absolutePos(relative);
         var server = level.getServer();
         var result = new AtomicInteger(-1);
-        var source = server.createCommandSourceStack(level).withCallback((success, value) -> result.set(value));
+        var source = TestCompat.source(level).withCallback((success, value) -> result.set(value));
         server.getCommands().performPrefixedCommand(source, "lockbox chest " + pos.getX() + " " + pos.getY()
                 + " " + pos.getZ() + " " + action);
         return result.get();
@@ -102,7 +99,7 @@ public final class ChestTests {
         var restored = (ChestBlockEntity) BlockEntity.loadStatic(pos, chest.getBlockState(),
                 chest.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
         helper.assertTrue(ChestLocks.locked(restored), "Serialized chest lost lock");
-        var template = StructureTemplate.createFromWorld(level, pos, new Vec3i(1, 1, 1), "Lockbox", false, List.of());
+        var template = TestCompat.template(level, pos);
         var copy = helper.absolutePos(POS.south(3));
         template.placeInWorld(level, copy, copy, new StructurePlaceSettings(), level.getRandom(), 3);
         var placed = (ChestBlockEntity) level.getBlockEntity(copy);

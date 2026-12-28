@@ -1,3 +1,19 @@
+// Versions for the selected Minecraft line. Subprojects read them as project properties.
+def mc = findProperty('mc') ?: defaultMc
+def lineFile = file("versions/${mc}.properties")
+if (!lineFile.exists()) throw new GradleException("No versions/${mc}.properties: -Pmc takes a Minecraft line such as ${defaultMc}")
+def line = new Properties()
+lineFile.withInputStream { line.load(it) }
+line.each { name, value -> ext.set(name, value) }
+// -PnewestPatch: test against the line's newest patch. Releases are always built without it.
+if (project.hasProperty('newestPatch')) {
+    for (name in ['MinecraftVersion', 'FabricApiVersion', 'NeoForgeVersion']) {
+        if (!line["newest${name}"]) throw new GradleException("Minecraft ${mc} has no newer patch in ${lineFile.name}")
+        ext.set(name.uncapitalize(), line["newest${name}"])
+    }
+}
+ext.mcLine = mc
+
 subprojects {
     apply plugin: 'java'
     group = 'io.github.product17.lockbox'
@@ -6,11 +22,14 @@ subprojects {
     java.toolchain.languageVersion = JavaLanguageVersion.of(javaVersion as int)
     sourceSets.main {
         java.srcDir rootProject.file('common/src/main/java')
+        // Code for APIs that differ between lines. Every line has the same classes here.
+        java.srcDir rootProject.file("common/src/main/java-${mcLine}")
         resources.srcDir rootProject.file('common/src/main/resources')
     }
     def versions = [modVersion: modVersion, minecraftVersion: minecraftVersion,
                     fabricLoaderVersion: fabricLoaderVersion, neoForgeVersion: neoForgeVersion,
-                    javaVersion: javaVersion, fabricApiVersion: fabricApiVersion]
+                    javaVersion: javaVersion, fabricApiVersion: fabricApiVersion,
+                    minecraftUpperBound: minecraftUpperBound]
     processResources {
         inputs.properties(versions)
         filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) {
@@ -21,7 +40,7 @@ subprojects {
 
 // Stage only the runtime archive from each loader, never a wildcard over build/libs.
 tasks.register('releaseJars', Sync) {
-    into layout.buildDirectory.dir('release')
+    into layout.buildDirectory.dir("release/${minecraftVersion}")
     for (loader in ['fabric', 'neoforge']) {
         def filename = "lockbox_${minecraftVersion}_${loader}_${modVersion}.jar"
         from(project(":${loader}").tasks.named('jar').flatMap { it.archiveFile }) {
