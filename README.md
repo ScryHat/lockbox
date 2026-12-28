@@ -61,7 +61,7 @@ classes that touch APIs that differ live in `java-<lines>` folders beside the sh
 such as `common/src/main/java-26.1-26.3`. `sources` in the line's file says which folders it uses;
 every line gets the same classes from them. Add `-PnewestPatch`
 to a run or test command to use the line's newest patch; CI tests both. When a patch comes out,
-update the `newest*` versions, or add them. For a new line, also add it to the workflow.
+add it to `patches` and update the `newest*` versions. For a new line, also add it to the workflow.
 
 ### Builds and release publishing
 

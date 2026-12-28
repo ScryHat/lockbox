@@ -32,8 +32,8 @@ class CatalogTest(unittest.TestCase):
             self.assertIn("(../../README.md#fabric-or-neoforge)", (mod / "README.md").read_text())
             requirements = json.loads((mod / "mod.json").read_text())["requirements"][mc]
             self.assertEqual(set(requirements), {"fabric", "neoforge"})
-            newest = props.get("newestMinecraftVersion")
-            self.assertEqual(json.loads((mod / "mod.json").read_text()).get("worksOn", {}), {mc: [newest]} if newest else {})
+            patches = catalog.patches(props)
+            self.assertEqual(json.loads((mod / "mod.json").read_text()).get("worksOn", {}), {mc: patches} if patches else {})
             self.assertIn(f"Works on Minecraft {catalog.supported(props)}.", (mod / mc / "README.md").read_text())
             for jar in jars:
                 self.assertEqual((mod / mc / jar.name).read_bytes(), jar.read_bytes())

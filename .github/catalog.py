@@ -34,10 +34,18 @@ def lines():
     return sorted((path.stem for path in (ROOT / "versions").glob("*.properties")), key=version_key)
 
 
+def patches(props):
+    """The patches the jars also run on, oldest first."""
+    found = sorted(filter(None, props.get("patches", "").split(",")), key=version_key)
+    newest = props.get("newestMinecraftVersion")
+    require(not newest or newest in found, f"List {newest} under patches for Minecraft {props['minecraftVersion']}")
+    return found
+
+
 def supported(props):
-    """The Minecraft versions the jars are tested on, for people to read: "26.4 and 26.4.1"."""
-    mc = props["minecraftVersion"]
-    return " and ".join(dict.fromkeys((mc, props.get("newestMinecraftVersion", mc))))
+    """The Minecraft versions the jars run on, for people to read: "26.1, 26.1.1 and 26.1.2"."""
+    *others, last = [props["minecraftVersion"], *patches(props)]
+    return f"{', '.join(others)} and {last}" if others else last
 
 
 def validate(line):
@@ -123,9 +131,9 @@ def publish(catalog, props, jars):
             "neoforge": [{"name": "NeoForge", "min": props["neoForgeVersion"]}, java],
         }
     # Patches this folder's jars also run on, so the site offers them there. Ones added by earlier releases stay.
-    patches = {*site.get("worksOn", {}).get(mc, []), props.get("newestMinecraftVersion", mc)} - {mc}
-    if patches:
-        site.setdefault("worksOn", {})[mc] = sorted(patches, key=version_key)
+    works_on = {*site.get("worksOn", {}).get(mc, []), *patches(props)}
+    if works_on:
+        site.setdefault("worksOn", {})[mc] = sorted(works_on, key=version_key)
     root = table_row(root_doc.read_text(), "| Mod | What it does | Minecraft | Loaders | Latest |",
                      "| [Lockbox](mods/lockbox/)",
                      f"| [Lockbox](mods/lockbox/) (`lockbox`) | {SUMMARY} | {', '.join(versions)} | Fabric, NeoForge | {latest} |")
