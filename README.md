@@ -40,25 +40,28 @@ The original view is the default when your device requests reduced motion.
 Send just `docs/index.html` for offline play. GitHub Pages serves `/docs`
 from the `main` branch.
 
-## Minecraft 26.2 and 26.4: adventure map locks
+## Minecraft 26.1 to 26.4: adventure map locks
 
-Use Java 25 and `./gradlew -Pmc=26.4 build releaseJars`, or `-Pmc=26.2` for Minecraft 26.2.
+Use Java 25 and `./gradlew -Pmc=26.4 build releaseJars`, or `-Pmc=26.1`, `26.2` or `26.3`.
 Without `-Pmc` it builds for 26.4. Install the matching mod on **server and clients**,
 one runtime jar per installation:
 
 | Minecraft | Jars in `build/release/` | Fabric Loader and API | NeoForge |
 | --- | --- | --- | --- |
 | 26.4 and 26.4.1 | `26.4/lockbox_26.4_<loader>_<version>.jar` | 0.20.1+, 0.169.4+26.4 or newer | 26.4.0.34-beta+ |
+| 26.3 | `26.3/lockbox_26.3_<loader>_<version>.jar` | 0.19.5+, 0.161.0+26.3 or newer | 26.3.0.76+ |
 | 26.2 | `26.2/lockbox_26.2_<loader>_<version>.jar` | 0.19.3+, 0.156.0+26.2 or newer | 26.2.0.41-beta+ |
+| 26.1, 26.1.1 and 26.1.2 | `26.1/lockbox_26.1_<loader>_<version>.jar` | 0.18.5+, 0.145.1+26.1 or newer | 26.1.0.19-beta+ |
 
 Each jar is built for the first release of its Minecraft line and accepts that line's
 patches, but not the next line. Use the Fabric API build for your exact Minecraft version.
 
-Both lines share one codebase. `versions/<line>.properties` holds each line's versions, and the
-few classes that touch APIs that differ live in `common/src/main/java-<line>` (tests:
-`common/src/gametest/java-<line>`), with the same classes for every line. Add `-PnewestPatch`
+All lines share one codebase. `versions/<line>.properties` holds each line's versions. The few
+classes that touch APIs that differ live in `java-<lines>` folders beside the shared `java` ones,
+such as `common/src/main/java-26.1-26.3`. `sources` in the line's file says which folders it uses;
+every line gets the same classes from them. Add `-PnewestPatch`
 to a run or test command to use the line's newest patch; CI tests both. When a patch comes out,
-update the `newest*` versions, or add them. For a new line, also add it to the workflow.
+add it to `patches` and update the `newest*` versions. For a new line, also add it to the workflow.
 
 ### Builds and release publishing
 
@@ -85,14 +88,14 @@ the same change. Use dotted numeric versions. No tag is needed. You can also
 publish with a tag matching `v<modVersion>` on a commit reachable from `main`,
 or choose **Run workflow** on `main` and check **Publish**. Manual runs
 default to build-only. In [ScryHat/scryhat-mc-mods](https://github.com/ScryHat/scryhat-mc-mods),
-the workflow puts both lines' jars and a dated changelog under `mods/lockbox/<minecraft>/`,
+the workflow puts every line's jars and a dated changelog under `mods/lockbox/<minecraft>/`,
 updates the root catalog and `mods/lockbox/README.md` downloads table, and
 records the download-site requirements in `mods/lockbox/mod.json`.
 Existing releases are retained. Identical reruns need no new commit; different
 bytes at an existing path require a new mod version. No force pushes.
 
-**Local dry run:** run `./gradlew build releaseJars` with
-`-Pmc=26.2` and again with `-Pmc=26.4`, then
+**Local dry run:** run `./gradlew build releaseJars` once
+for each line (`-Pmc=26.1` and so on), then
 `python3 .github/catalog.py --catalog /path/to/disposable-catalog-copy`
 with Python 3.11+. The script checks both jars and writes only to that local
 copy. Pass the repository root, not its `mods/` folder. From that checkout,
@@ -287,7 +290,7 @@ same five presets except for their timers:
 1. In the world's `datapacks/` folder, create `my-locks/pack.mcmeta`:
 
    ```json
-   {"pack":{"description":"My Lockbox settings","min_format":[107,1],"max_format":[129,0]}}
+   {"pack":{"description":"My Lockbox settings","min_format":[101,1],"max_format":[129,0]}}
    ```
 
 2. Copy the **complete** [bundled defaults](common/src/main/resources/data/lockbox/lockpicking/defaults.json)

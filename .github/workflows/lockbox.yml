@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ['26.2', '26.4']
+        mc: ['26.1', '26.2', '26.3', '26.4']
     outputs:
       version: ${{ steps.check.outputs.version }}
     steps:
@@ -72,10 +72,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ['26.2', '26.4']
+        mc: ['26.1', '26.2', '26.3', '26.4']
         loader: [fabric, neoforge]
         patch: [false]
         include:
+          - {mc: '26.1', loader: fabric, patch: true}
+          - {mc: '26.1', loader: neoforge, patch: true}
           - {mc: '26.4', loader: fabric, patch: true}
           - {mc: '26.4', loader: neoforge, patch: true}
     steps:
@@ -122,8 +124,16 @@ jobs:
           fi
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
+          name: lockbox-26.1-${{ needs.build.outputs.version }}
+          path: build/release/26.1
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
           name: lockbox-26.2-${{ needs.build.outputs.version }}
           path: build/release/26.2
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: lockbox-26.3-${{ needs.build.outputs.version }}
+          path: build/release/26.3
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: lockbox-26.4-${{ needs.build.outputs.version }}
@@ -139,7 +149,7 @@ jobs:
           git diff --cached --check
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m "lockbox $MOD_VERSION for Minecraft 26.2 and 26.4 (Fabric, NeoForge)" \
+              commit -m "lockbox $MOD_VERSION for Minecraft 26.1 to 26.4 (Fabric, NeoForge)" \
               -m 'Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>'
           fi
       - name: Push catalog main

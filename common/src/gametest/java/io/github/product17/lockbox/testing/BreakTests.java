@@ -1,5 +1,6 @@
 package io.github.product17.lockbox.testing;
 
+import io.github.product17.lockbox.EntityCompat;
 import io.github.product17.lockbox.ChestLock;
 import io.github.product17.lockbox.ChestLocks;
 import io.github.product17.lockbox.Lockbox;
@@ -12,7 +13,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -50,8 +50,8 @@ final class BreakTests {
 
     private BreakTests(GameTestHelper helper) {
         this.helper = helper;
-        survival = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
-        creative = (ServerPlayer) helper.makeMockServerPlayer(GameType.CREATIVE);
+        survival = TestHelpers.mockPlayer(helper, GameType.SURVIVAL);
+        creative = TestHelpers.mockPlayer(helper, GameType.CREATIVE);
     }
 
     static void run(GameTestHelper helper) {
@@ -99,7 +99,7 @@ final class BreakTests {
 
     private List<ItemStack> collect() {
         var stacks = new ArrayList<ItemStack>();
-        for (var entity : helper.getEntities(EntityTypes.ITEM)) {
+        for (var entity : helper.getEntities(EntityCompat.ITEM)) {
             stacks.add(entity.getItem().copy());
             entity.discard();
         }

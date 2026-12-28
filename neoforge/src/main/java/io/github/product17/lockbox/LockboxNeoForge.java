@@ -11,7 +11,6 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.world.entity.EntityTypes;
 import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 
 @Mod("lockbox")
@@ -20,7 +19,7 @@ public final class LockboxNeoForge {
         var attributes = DeferredRegister.create(Registries.ATTRIBUTE, "lockbox");
         for (var stat : PickingAttribute.values()) {
             var holder = attributes.register(stat.key.identifier().getPath(), stat::create);
-            bus.addListener((EntityAttributeModificationEvent event) -> event.add(EntityTypes.PLAYER, holder));
+            bus.addListener((EntityAttributeModificationEvent event) -> event.add(EntityCompat.PLAYER, holder));
         }
         attributes.register(bus);
         bus.addListener((RegisterPayloadHandlersEvent event) -> {

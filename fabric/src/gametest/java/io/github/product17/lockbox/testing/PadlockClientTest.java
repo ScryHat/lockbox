@@ -49,7 +49,7 @@ public final class PadlockClientTest implements FabricClientGameTest {
         try (var world = context.worldBuilder().create()) {
             var server = world.getServer();
             var input = context.getInput();
-            world.getConnection().waitForChunksDownload();
+            ClientHelpers.waitForDownload(world);
             server.runCommand("gamerule minecraft:send_command_feedback false");
             server.runCommand("fill -6 99 -5 6 99 6 minecraft:spruce_planks");
             server.runCommand("fill -6 100 -2 6 105 -2 minecraft:stone_bricks");
@@ -59,8 +59,8 @@ public final class PadlockClientTest implements FabricClientGameTest {
             server.runCommand("gamemode adventure @a");
             server.runCommand("setblock 0 100 0 minecraft:chest[facing=south]");
             server.runCommand("item replace block 0 100 0 container.0 with minecraft:diamond 5");
-            world.getConnection().waitForChunksRender();
-            input.lookAt(POS);
+            ClientHelpers.waitForRender(world);
+            ClientHelpers.lookAt(context, POS);
             input.pressKey(InputConstants.KEY_F1);
             context.waitTicks(12);
             server.runCommand("lockbox chest 0 100 0 lock expert");
@@ -93,7 +93,7 @@ public final class PadlockClientTest implements FabricClientGameTest {
             waitForLock(context, POS, Difficulty.MASTER);
             server.runCommand("item replace entity @a weapon.mainhand with lockbox:master_skeleton_key");
             context.waitFor(client -> client.player.getMainHandItem().getItem() instanceof SkeletonKey);
-            input.lookAt(POS);
+            ClientHelpers.lookAt(context, POS);
             context.waitTicks(5);
             input.pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
             context.waitForScreen(ContainerScreen.class);
@@ -101,7 +101,7 @@ public final class PadlockClientTest implements FabricClientGameTest {
             waitForLock(context, POS.east(), null);
             input.pressKey(InputConstants.KEY_ESCAPE);
             context.waitForScreen(null);
-            world.getConnection().waitForServerboundPackets();
+            ClientHelpers.waitForServer(context, world);
             input.pressKey(InputConstants.KEY_F1);
             context.waitTicks(14);
             server.runCommand("fill 0 100 0 1 100 0 minecraft:air");
@@ -128,7 +128,7 @@ public final class PadlockClientTest implements FabricClientGameTest {
                 server.runCommand("lockbox chest " + x + " 100 0 lock " + tier.name().toLowerCase(Locale.ROOT));
                 waitForLock(context, POS.east(x), tier);
             }
-            world.getConnection().waitForChunksRender();
+            ClientHelpers.waitForRender(world);
             context.waitTicks(12);
             context.takeScreenshot(TestScreenshotOptions.of("padlock-tier-lineup").withSize(1920, 1080));
             for (var tier : Difficulty.values()) {
@@ -152,7 +152,7 @@ public final class PadlockClientTest implements FabricClientGameTest {
                 context.waitFor(client -> client.level.getBlockState(right).getValue(ChestBlock.TYPE) == ChestType.RIGHT
                         && client.level.getBlockState(right.east()).getValue(ChestBlock.TYPE) == ChestType.LEFT);
             }
-            world.getConnection().waitForChunksRender();
+            ClientHelpers.waitForRender(world);
             context.waitTicks(12);
             context.takeScreenshot(TestScreenshotOptions.of("padlock-double-tier-lineup").withSize(3200, 1280));
             input.pressKey(InputConstants.KEY_F1);

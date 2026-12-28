@@ -5,23 +5,25 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.item.Item;
+
+import java.util.ArrayList;
 
 public final class LockboxFabric implements ModInitializer {
     @Override
     public void onInitialize() {
+        var attributes = new ArrayList<Holder<Attribute>>();
         for (var stat : PickingAttribute.values()) {
-            var holder = Registry.registerForHolder(BuiltInRegistries.ATTRIBUTE, stat.key, stat.create());
-            FabricDefaultAttributeRegistry.MODIFY.register(context ->
-                    context.modify(EntityTypes.PLAYER, (type, builder) -> builder.add(holder)));
+            attributes.add(Registry.registerForHolder(BuiltInRegistries.ATTRIBUTE, stat.key, stat.create()));
         }
+        PlayerAttributes.add(attributes);
         PayloadTypeRegistry.clientboundPlay().register(PuzzleState.TYPE, PuzzleState.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(PuzzleState.Action.TYPE, PuzzleState.Action.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(PuzzleState.Action.TYPE, (action, context) ->

@@ -26,7 +26,7 @@ public final class PreservedChestClientTest implements FabricClientGameTest {
         try (var world = context.worldBuilder().create()) {
             save = world.getWorldSave();
             var server = world.getServer();
-            world.getConnection().waitForChunksDownload();
+            ClientHelpers.waitForDownload(world);
             server.runCommand("fill -5 99 -5 5 99 5 minecraft:bedrock");
             server.runCommand("tp @a 0.5 100 3.5 180 15");
             server.runCommand("gamemode survival @a");
@@ -46,14 +46,14 @@ public final class PreservedChestClientTest implements FabricClientGameTest {
             try (var input = getClass().getResourceAsStream("/" + file)) {
                 Files.createDirectories(pack.resolve(file).getParent());
                 Files.writeString(pack.resolve("pack.mcmeta"),
-                        "{\"pack\":{\"description\":\"Lockbox test\",\"min_format\":[107,1],\"max_format\":[129,0]}}");
+                        "{\"pack\":{\"description\":\"Lockbox test\",\"min_format\":[101,1],\"max_format\":[129,0]}}");
                 Files.writeString(pack.resolve(file), new String(input.readAllBytes(), StandardCharsets.UTF_8)
                         .replace("\"prevent\"", "\"preserve\""));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
             server.runCommand("reload");
-            server.waitFor(mc -> Lockbox.settings(mc).lockedChestBreakBehavior() == BreakBehavior.PRESERVE);
+            ClientHelpers.waitFor(context, server, mc -> Lockbox.settings(mc).lockedChestBreakBehavior() == BreakBehavior.PRESERVE);
             server.runCommand("lockbox settings");
             server.runOnServer(mc -> mc.overworld().explode(null, .5, 100.5, .5, 1.5f, Level.ExplosionInteraction.BLOCK));
             server.runCommand("tp @a 0.5 100 0.5");
@@ -63,9 +63,9 @@ public final class PreservedChestClientTest implements FabricClientGameTest {
         }
         try (var reopened = save.open()) {
             var server = reopened.getServer();
-            reopened.getConnection().waitForChunksRender();
+            ClientHelpers.waitForRender(reopened);
             context.waitFor(mc -> mc.player.getMainHandItem().is(Items.CHEST));
-            context.getInput().lookAt(180, 28.4f);
+            ClientHelpers.lookAt(context, 180, 28.4f);
             context.waitFor(mc -> mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(POS.below()));
             context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
             PadlockClientTest.waitForLock(context, POS, Difficulty.EXPERT);

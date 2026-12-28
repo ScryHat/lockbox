@@ -57,7 +57,7 @@ public final class PadlockModel {
     public static void submit(Difficulty tier, ChestRenderState state, PoseStack pose, SubmitNodeCollector collector) {
         pose.pushPose();
         position(pose, state.facing, state.type);
-        ClientCompat.submitModel(collector, MODELS.get(tier), pose, RenderTypes.entitySolid(TEXTURES.get(tier)), state);
+        ModelSubmitter.submit(collector, MODELS.get(tier), pose, RenderTypes.entitySolid(TEXTURES.get(tier)), state);
         pose.popPose();
     }
 }
