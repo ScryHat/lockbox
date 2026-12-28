@@ -150,7 +150,7 @@ def publish(catalog, props, jars):
         "[NeoForge](../../../README.md#installing-a-neoforge-mod).\n\n## Changelog\n")
     details = table_row(details, header, f"| {version} |",
                         f"| {version} | [jar]({jars[0].name}?raw=1) · Fabric Loader {props['fabricLoaderVersion']}+, "
-                        f"Fabric API {props['fabricApiVersion']}+ for your Minecraft version | [jar]({jars[1].name}?raw=1) · "
+                        f"Fabric API {props['fabricApiVersion']} or newer for your Minecraft version | [jar]({jars[1].name}?raw=1) · "
                         f"NeoForge {props['neoForgeVersion']}+ | {props['javaVersion']}+ |")
     require(details.count("## Changelog\n") == 1, f"Missing changelog in {version_doc}")
     if f"### {version} (" not in details:
