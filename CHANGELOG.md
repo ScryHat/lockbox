@@ -1,5 +1,9 @@
 # Lockbox releases
 
+## 0.3.2
+
+- Keeps the pick animation at a steady speed across all difficulties and equipment bonuses in Minecraft and the browser game. Cursor speed and hit timing are unchanged.
+
 ## 0.3.1
 
 - Shows a skull beside Start when a reward chest's final jam destroys it for everyone. Hover over the skull or Start to see the salvage warning. No extra confirmation is required.

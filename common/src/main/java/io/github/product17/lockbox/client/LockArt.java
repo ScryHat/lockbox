@@ -10,6 +10,7 @@ import static io.github.product17.lockbox.PuzzleState.Stage.*;
 
 /** Logical pixels of the 300 by 260 lock. The pin assembly sits 20 pixels below the untimed design. */
 record LockArt(GuiGraphicsExtractor g, Font font, PuzzleState s, long age) {
+    private static final double PICK_CYCLES_PER_SECOND = 1.44;
     private static final int INK = 0xff100f17, GOLD = 0xffe5b864, PALE = 0xfffff1bd, JADE = 0xff77eb9d;
     private static final int RED = 0xffff9776, STEEL = 0xff36545a, LIGHT = 0xff749399, DARK = 0xff162c35;
 
@@ -24,8 +25,8 @@ record LockArt(GuiGraphicsExtractor g, Font font, PuzzleState s, long age) {
         int origin = 150 - (visible - 1) * spacing / 2;
         int active = origin + (s.index() - first) * spacing;
         boolean animate = s.playing() || s.stage() == READY;
-        double phase = animate ? s.pins().get(s.index()).phase(phaseAge()) : 0;
-        int lift = animate && age >= 130 ? (int) Math.round(1.5 + 1.5 * Math.sin(phase * Math.PI * 4)) : 0;
+        double pickAngle = phaseAge() * PICK_CYCLES_PER_SECOND * 2 * Math.PI / 1000;
+        int lift = animate && age >= 130 ? (int) Math.round(1.5 + 1.5 * Math.sin(pickAngle)) : 0;
         for (int i = first; i < first + visible; i++) {
             int x = origin + (i - first) * spacing;
             g.pose().pushMatrix();

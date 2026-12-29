@@ -131,9 +131,10 @@ const tiers=[
 ];
 const lo=61,hi=137,span=hi-lo;
 const pick=$('pick');
+const pickCyclesPerSecond=1.44;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 pick.checked=!reducedMotion.matches;
-let wear;
+let wear,pickAge;
 let preset,tier,N,count,misses,phase,targets,last,paused,feedback,until,blockUntil;
 let started,failure,remaining,clockMax,best,notice,fromPin,missedPin,bonusText;
 const spacing=()=>Math.min(50,Math.floor(240/N));
@@ -159,6 +160,7 @@ function syncTime(now){
  updateClock();
  if(!remaining){fail('Time expired',now);return}
  const rate=tier.zone?targets[count].rate:(.72+count*.065)*$('speed').value/100;
+ pickAge+=dt;
  phase=(phase+dt*rate)%2
 }
 function at(){return Math.round(lo+span*(1-Math.abs(1-phase)))}
@@ -197,7 +199,7 @@ function reset(){
    rate:tier.zone ? .72*tier.speed*(.92+Math.random()*.16) : null,
    start:Math.random()<.5?0:1
  }));
- phase=targets[0].start;display();draw(last)
+ pickAge=0;phase=targets[0].start;display();draw(last)
 }
 function choose(base){
  preset=base;
@@ -334,7 +336,7 @@ function draw(now){
  const animated=pick.checked&&!over();
  const age=now-until+650;
  const slide=feedback?Math.min(1,Math.max(0,age/130)):1;
- const lift=animated&&slide===1?Math.round(1.5+1.5*Math.sin(phase*Math.PI*4)):0;
+ const lift=animated&&slide===1?Math.round(1.5+1.5*Math.sin(pickAge*pickCyclesPerSecond*2*Math.PI)):0;
  for(let i=0;i<N;i++){
    g.save();
    g.translate(pinX(i),0);g.scale(spacing()/50,1);g.translate(-pinX(i),0);
@@ -455,7 +457,7 @@ function attempt(){
      best=count;
      if(timed()&&perfect){remaining++;bonusText='Perfect +1s'}
    }
-   if(count<N)phase=targets[count].start;
+   if(count<N){pickAge=0;phase=targets[count].start}
    blockUntil=now+(count===N?500:100);
    tone(count===N?'unlock':'hit')
  }else{
@@ -464,7 +466,7 @@ function attempt(){
    tone('miss');
    const loss=Math.min(count,tier.loss);
    count-=loss;
-   if(loss)phase=targets[count].start;
+   if(loss){pickAge=0;phase=targets[count].start}
    notice=loss?`Miss · Lost ${loss} pin${loss===1?'':'s'}`:'Miss · Try again';
    blockUntil=now+110
  }
