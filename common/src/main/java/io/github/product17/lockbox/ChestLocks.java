@@ -256,6 +256,7 @@ public final class ChestLocks {
         private final Lock lock;
         private final int basePercent;
         private final int flawlessPercent;
+        private final boolean breakOnFailure;
         private final Difficulty difficulty;
         private final LockpickingSettings.Round round;
         private final boolean enchanted;
@@ -271,6 +272,7 @@ public final class ChestLocks {
             this.lock = lock;
             this.basePercent = lock instanceof RewardLock reward ? reward.target.basePercent() : 0;
             this.flawlessPercent = lock instanceof RewardLock reward ? reward.target.flawlessPercent() : 0;
+            this.breakOnFailure = lock instanceof RewardLock reward && reward.target.breakOnFailure();
             if (basePercent < 0 || flawlessPercent < 0 || basePercent > Integer.MAX_VALUE - flawlessPercent)
                 throw new IllegalArgumentException("Reward percentages must be nonnegative and fit in an integer");
             this.difficulty = difficulty;
@@ -286,6 +288,7 @@ public final class ChestLocks {
         public boolean flawless() { return misses == 0 && !lastTurn; }
         public int basePercent() { return basePercent; }
         public int flawlessPercent() { return flawlessPercent; }
+        public boolean breakOnFailure() { return breakOnFailure; }
         void open(ServerPlayer player) {
             if (player == this.player && canOpen()) lock.open(player);
         }

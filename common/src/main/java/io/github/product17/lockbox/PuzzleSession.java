@@ -37,7 +37,7 @@ public final class PuzzleSession {
                 Math.max(0, allowed - attempt.misses()), allowed, 0, 0,
                 stage == Stage.READY ? maximum : Math.max(0, deadline - sent), maximum,
                 stage == Stage.READY ? 0 : sent - phaseStart, delay, bonus, 0, attempt.lastTurn(),
-                attempt.basePercent(), attempt.flawlessPercent(), attempt.flawless());
+                attempt.basePercent(), attempt.flawlessPercent(), attempt.flawless(), attempt.breakOnFailure());
     }
 
     boolean closed() { return stage == Stage.CLOSED; }

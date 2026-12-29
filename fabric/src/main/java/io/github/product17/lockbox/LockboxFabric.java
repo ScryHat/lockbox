@@ -25,6 +25,8 @@ public final class LockboxFabric implements ModInitializer {
         }
         PlayerAttributes.add(attributes);
         PayloadTypeRegistry.clientboundPlay().register(PuzzleState.TYPE, PuzzleState.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(PuzzleState.Risky.TYPE, PuzzleState.Risky.CODEC);
+        PuzzleSessions.registerWarningChannel(player -> ServerPlayNetworking.canSend(player, PuzzleState.Risky.TYPE));
         PayloadTypeRegistry.serverboundPlay().register(PuzzleState.Action.TYPE, PuzzleState.Action.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(PuzzleState.Action.TYPE, (action, context) ->
                 context.server().execute(() -> PuzzleSessions.input(context.player(), action)));

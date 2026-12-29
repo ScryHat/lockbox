@@ -25,6 +25,7 @@ final class RewardTests implements RewardLocks.Target {
     private final BlockPos pos;
     private final Tier tier;
     private boolean unlocked, reject, clean;
+    boolean destructive;
     int opens;
     private long jam;
 
@@ -37,6 +38,7 @@ final class RewardTests implements RewardLocks.Target {
     @Override public Tier tier() { return tier; }
     @Override public int basePercent() { return tier.ordinal() * 5; }
     @Override public int flawlessPercent() { return tier == Tier.MASTER ? 10 : 5 + tier.ordinal(); }
+    @Override public boolean breakOnFailure() { return destructive; }
     @Override public boolean valid(ServerPlayer player) { return !unlocked; }
     @Override public boolean jammed(ServerPlayer player) { return jam > player.level().getGameTime(); }
     @Override public void jam(ServerPlayer player, boolean shared, long until) { jam = until; }
@@ -57,11 +59,18 @@ final class RewardTests implements RewardLocks.Target {
         player.setItemInHand(InteractionHand.MAIN_HAND, pick);
         for (var tier : Tier.values()) {
             var target = new RewardTests(pos, tier);
+            boolean warned = tier == Tier.EXPERT;
+            target.destructive = warned;
             var attempt = RewardLocks.attempt(player, target).orElseThrow();
+            target.destructive = !warned;
             var puzzle = new PuzzleSession(attempt, RandomSource.create(42), 0);
             var ready = puzzle.state();
+            helper.assertTrue(attempt.breakOnFailure() == warned && ready.warnsBeforeStart() == warned,
+                    "Expected warning policy captured at entry");
             helper.assertTrue(ready.showsLoot() && ready.lootPercent() == 0 && ready.flawless(), "Premature award");
             puzzle.input(new PuzzleState.Action(ready.id(), 0, START, 0), 0, 0);
+            helper.assertTrue(puzzle.state().stage() == RUNNING && !puzzle.state().warnsBeforeStart(),
+                    "One Start must begin play without a second confirmation");
             long now = 0;
             for (var pin : ready.pins()) {
                 int age = 101;

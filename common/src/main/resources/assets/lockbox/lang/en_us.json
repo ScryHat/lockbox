@@ -6,6 +6,7 @@
   "attribute.lockbox.time": "Lockpick Seconds",
   "enchantment.lockbox.one_last_turn": "One Last Turn",
   "screen.lockbox.picking": "The Lockbox",
+  "lockbox.break_warning": "A final jam destroys this chest for everyone. Only salvage drops.",
   "lockbox.requires": "Requires a %s or higher.",
   "lockbox.jammed": "Jammed. A %s or higher still works.",
   "lockbox.invalid": "Invalid Lockbox tier. Contact the map maker.",

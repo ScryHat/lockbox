@@ -22,12 +22,15 @@ public final class LockboxNeoForge {
             bus.addListener((EntityAttributeModificationEvent event) -> event.add(EntityCompat.PLAYER, holder));
         }
         attributes.register(bus);
+        PuzzleSessions.registerWarningChannel(player -> player.connection.hasChannel(PuzzleState.Risky.TYPE));
         bus.addListener((RegisterPayloadHandlersEvent event) -> {
             var registrar = event.registrar("1");
             registrar.playToServer(PuzzleState.Action.TYPE, PuzzleState.Action.CODEC, (action, context) ->
                     context.enqueueWork(() -> PuzzleSessions.input((ServerPlayer) context.player(), action)));
             registrar.playToClient(PuzzleState.TYPE, PuzzleState.CODEC, (state, context) ->
                     context.enqueueWork(() -> LockboxNeoClient.receive(state)));
+            registrar.optional().playToClient(PuzzleState.Risky.TYPE, PuzzleState.Risky.CODEC, (packet, context) ->
+                    context.enqueueWork(() -> LockboxNeoClient.receive(packet.state())));
         });
         var items = DeferredRegister.createItems("lockbox");
         items.registerItem("lockpick", Lockpick::new);

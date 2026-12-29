@@ -186,7 +186,7 @@ public final class PuzzleClientTest implements FabricClientGameTest {
         }
     }
 
-    private static void smallCapture(ClientGameTestContext context, String name) {
+    static void smallCapture(ClientGameTestContext context, String name) {
         // Fabric resizes the screenshot target, not the active screen's layout.
         context.runOnClient(mc -> {
             int scale = mc.getWindow().getGuiScale();

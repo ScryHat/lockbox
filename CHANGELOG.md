@@ -1,5 +1,10 @@
 # Lockbox releases
 
+## 0.3.1
+
+- Shows a skull beside Start when a reward chest's final jam destroys it for everyone. Hover over the skull or Start to see the salvage warning. No extra confirmation is required.
+- Adds the optional `RewardLocks.Target.breakOnFailure()` flag. Older clients can still use keys and ordinary locks, but need the update to pick flagged chests.
+
 ## 0.3.0
 
 - Shortens the five lock timers to 10, 9, 8, 7 and 6 seconds, tightens timing windows and reduces allowed misses. Master needs +2 Chance for one spare miss, but anyone can try.

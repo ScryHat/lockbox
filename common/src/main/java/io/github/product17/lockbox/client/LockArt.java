@@ -191,6 +191,7 @@ record LockArt(GuiGraphicsExtractor g, Font font, PuzzleState s, long age) {
     }
 
     private void button(boolean pressed, boolean hover) {
+        if (s.warnsBeforeStart()) skull();
         int y = pressed ? 207 : 206;
         for (int x : new int[]{86, 199}) bevel(x, 194, 15, 25, 0xff6a7a80, 0xffa5b4b4, 0xff2a3740);
         bevel(73, 204, 154, 32, STEEL, LIGHT, DARK);
@@ -209,6 +210,24 @@ record LockArt(GuiGraphicsExtractor g, Font font, PuzzleState s, long age) {
             default -> "SET PIN";
         };
         text(label, 150, y + 13, 82, 1.8f, s.lastTurn() && s.playing() ? 0xff382511 : 0xfffff9e9);
+    }
+
+    private void skull() {
+        int shadow = 0xffba5b40, bone = 0xffffd9ab;
+        rect(54, 211, 10, 15, INK);
+        rect(52, 212, 14, 11, INK);
+        rect(51, 214, 16, 7, INK);
+        rect(55, 212, 8, 15, INK);
+        rect(53, 213, 12, 9, shadow);
+        rect(52, 215, 14, 5, shadow);
+        rect(55, 212, 8, 10, bone);
+        rect(53, 214, 11, 6, bone);
+        rect(55, 213, 6, 1, 0xfffff4d8);
+        rect(54, 216, 4, 3, INK);
+        rect(60, 216, 4, 3, INK);
+        rect(58, 219, 2, 2, INK);
+        rect(55, 222, 8, 3, shadow);
+        for (int x = 55; x <= 61; x += 3) rect(x, 222, 2, 3, bone);
     }
 
     private void status() {

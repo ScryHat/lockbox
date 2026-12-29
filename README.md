@@ -158,6 +158,10 @@ flawless bonus for that attempt. A successful unlock shows the total earned.
 For example, an Expert offer of +15% and +8% yields +23% clean or +15%
 after a miss if equipped with extra Chance. These are additive points, not a multiplier on existing stats.
 
+A skull beside **Start** warns that a final jam destroys the chest for everyone
+and leaves only salvage. Hover over the skull or Start for details. Pressing
+Start or Space still begins immediately; there is no confirmation dialog.
+
 On the server, a provider handles its own main-hand chest interaction and
 calls `io.github.product17.lockbox.api.RewardLocks.begin(player, target)`.
 The provider snapshots its tier, percentages and chest identity in `Target`,
@@ -167,6 +171,12 @@ qualifying key bypasses jams and passes `false`; picking defers `open`
 until the player presses Open and the target passes `canOpen`. The provider
 owns all loot settings, rolls and storage. The client sends no loot amounts
 or success flags. Use matching Lockbox builds on the server and clients.
+
+`Target.breakOnFailure()` defaults to `false`. Return `true` only for the
+shared destruction rule described above. The server snapshots this flag and
+requires the optional `lockbox:puzzle_risky_v1` client channel for flagged
+picks. Clients without it can still use keys and ordinary `lockbox:puzzle_v3`
+locks. The provider still handles the final jam and salvage.
 
 For local 26.2 integration testing, run `./gradlew -Pmc=26.2 build releaseJars`.
 The matching Fabric and NeoForge jars are in `build/release/26.2/`.

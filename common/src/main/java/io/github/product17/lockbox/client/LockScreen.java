@@ -12,7 +12,9 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import com.mojang.blaze3d.platform.InputConstants;
+import org.joml.Vector2i;
 
+import java.util.Optional;
 import java.util.function.Consumer;
 
 public final class LockScreen extends CompatScreen {
@@ -125,10 +127,18 @@ public final class LockScreen extends CompatScreen {
         long now = PuzzleSessions.now();
         if (!waiting) frame = now - received;
         float x = (mouseX - left) / scale, y = (mouseY - top) / scale;
+        boolean overStart = x >= 73 && x < 227 && y >= 224 && y < 256;
+        boolean overSkull = x >= 49 && x < 69 && y >= 229 && y < 249;
         g.pose().pushMatrix();
         g.pose().translate(left, top).scale(scale);
         new LockArt(g, font, state, frame).draw(previousPin, waiting,
                 x >= 87 && x <= 213 && y >= 226 && y <= 253);
         g.pose().popMatrix();
+        if (state.warnsBeforeStart() && (overSkull || overStart)) {
+            var lines = font.split(Component.translatable("lockbox.break_warning"), Math.min(200, width - 24));
+            g.setTooltipForNextFrame(font, lines, Optional.empty(), (w, h, mx, my, tw, th) ->
+                    new Vector2i((width - tw) / 2, Math.max(6, Math.round(top + 184 * scale) - th)),
+                    mouseX, mouseY, false, null);
+        }
     }
 }

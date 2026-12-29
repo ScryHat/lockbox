@@ -1,6 +1,7 @@
 package io.github.product17.lockbox;
 
 import io.github.product17.lockbox.api.RewardLocks;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,10 +10,16 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 
 public final class PuzzleSessions {
     private record Entry(ChestLocks.PickAttempt attempt, PuzzleSession puzzle) {}
     private static final Map<ServerPlayer, Entry> ACTIVE = new IdentityHashMap<>();
+    private static Predicate<ServerPlayer> supportsWarning = player -> false;
+
+    static void registerWarningChannel(Predicate<ServerPlayer> supported) {
+        supportsWarning = supported;
+    }
 
     public static long now() {
         return System.nanoTime() / 1_000_000;
@@ -34,6 +41,10 @@ public final class PuzzleSessions {
     }
 
     static void start(ServerPlayer player, ChestLocks.PickAttempt attempt) {
+        if (attempt.breakOnFailure() && !supportsWarning.test(player)) {
+            player.sendOverlayMessage(Component.literal("Update Lockbox to pick a chest that breaks on a final jam."));
+            return;
+        }
         var puzzle = new PuzzleSession(attempt, player.getRandom(), now());
         ACTIVE.put(player, new Entry(attempt, puzzle));
         send(player, puzzle);
@@ -65,6 +76,7 @@ public final class PuzzleSessions {
 
     private static void send(ServerPlayer player, PuzzleSession puzzle) {
         if (puzzle.closed()) ACTIVE.remove(player);
-        player.connection.send(new ClientboundCustomPayloadPacket(puzzle.state()));
+        var state = puzzle.state();
+        player.connection.send(new ClientboundCustomPayloadPacket(state.breakOnFailure() ? new PuzzleState.Risky(state) : state));
     }
 }

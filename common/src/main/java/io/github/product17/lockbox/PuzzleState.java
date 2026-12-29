@@ -15,7 +15,8 @@ import java.util.List;
 public record PuzzleState(long id, int revision, Stage stage, Difficulty difficulty, List<Pin> pins,
                           int index, int missesLeft, int allowed, int streak, int goal, long remaining,
                           long maximum, long phaseAge, int delay, long bonus, long streakBonus,
-                          boolean lastTurn, int basePercent, int flawlessPercent, boolean flawless) implements CustomPacketPayload {
+                          boolean lastTurn, int basePercent, int flawlessPercent, boolean flawless,
+                          boolean breakOnFailure) implements CustomPacketPayload {
     public enum Stage { READY, RUNNING, HIT, PERFECT, MISS, WON, JAMMED, TIMEOUT, CLOSED, LAST_TURN }
     public enum Button { START, TAP, OPEN, CANCEL }
 
@@ -81,13 +82,26 @@ public record PuzzleState(long id, int revision, Stage stage, Difficulty difficu
         return (basePercent > 0 || flawlessPercent > 0) && (playing() || stage == Stage.READY || stage == Stage.WON);
     }
 
+    public boolean warnsBeforeStart() {
+        return breakOnFailure && stage == Stage.READY;
+    }
+
     public int lootPercent() {
         return stage == Stage.WON ? basePercent + (flawless ? flawlessPercent : 0) : 0;
     }
 
     public static final Type<PuzzleState> TYPE = new Type<>(Identifier.parse("lockbox:puzzle_v3"));
     public static final StreamCodec<RegistryFriendlyByteBuf, PuzzleState> CODEC = StreamCodec.ofMember(
-            PuzzleState::write, PuzzleState::read);
+            PuzzleState::write, b -> read(b, false));
+
+    // The channel itself carries the warning bit. Existing v3 clients keep their original wire format.
+    public record Risky(PuzzleState state) implements CustomPacketPayload {
+        public static final Type<Risky> TYPE = new Type<>(Identifier.parse("lockbox:puzzle_risky_v1"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Risky> CODEC = StreamCodec.of(
+                (b, packet) -> packet.state.write(b), b -> new Risky(read(b, true)));
+
+        @Override public Type<Risky> type() { return TYPE; }
+    }
 
     private void write(RegistryFriendlyByteBuf b) {
         b.writeLong(id);
@@ -112,7 +126,7 @@ public record PuzzleState(long id, int revision, Stage stage, Difficulty difficu
         b.writeBoolean(flawless);
     }
 
-    private static PuzzleState read(RegistryFriendlyByteBuf b) {
+    private static PuzzleState read(RegistryFriendlyByteBuf b, boolean breakOnFailure) {
         long id = b.readLong();
         int revision = b.readVarInt();
         Stage stage = b.readEnum(Stage.class);
@@ -121,7 +135,7 @@ public record PuzzleState(long id, int revision, Stage stage, Difficulty difficu
         return new PuzzleState(id, revision, stage, tier, List.copyOf(pins), b.readVarInt(), b.readVarInt(),
                 b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readLong(), b.readLong(), b.readLong(),
                 b.readVarInt(), b.readLong(), b.readLong(), b.readBoolean(),
-                b.readVarInt(), b.readVarInt(), b.readBoolean());
+                b.readVarInt(), b.readVarInt(), b.readBoolean(), breakOnFailure);
     }
 
     @Override public Type<PuzzleState> type() { return TYPE; }

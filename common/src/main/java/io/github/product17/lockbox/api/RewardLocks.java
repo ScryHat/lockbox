@@ -21,6 +21,8 @@ public final class RewardLocks {
         Tier tier();
         int basePercent();
         int flawlessPercent();
+        /** True only when a final jam destroys this chest for everyone and leaves salvage. */
+        default boolean breakOnFailure() { return false; }
         /** Recheck the original locked chest and access rules, independently of picking jams. */
         boolean valid(ServerPlayer player);
         boolean jammed(ServerPlayer player);
