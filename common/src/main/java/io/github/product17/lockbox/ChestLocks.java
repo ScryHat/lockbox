@@ -5,6 +5,11 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.product17.lockbox.LockpickingSettings.Difficulty;
 import io.github.product17.lockbox.LockpickingSettings.BreakBehavior;
+import io.github.product17.lockbox.api.RewardLocks;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
@@ -155,7 +160,91 @@ public final class ChestLocks {
         var tier = required(halves);
         var histories = histories(halves);
         if (tier == null || blocked(histories, player)) return Optional.empty();
-        return Optional.of(new PickAttempt(player, halves, histories, tier, settings));
+        return Optional.of(new PickAttempt(player, new VanillaLock(halves, histories), tier, settings));
+    }
+
+    private interface Lock {
+        boolean valid(Player player);
+        boolean unlock(Player player, boolean flawless);
+        void jam(Player player, boolean shared, long until);
+        boolean canOpen(Player player);
+        void open(ServerPlayer player);
+    }
+
+    private record VanillaLock(List<ChestBlockEntity> halves, List<LockJams> histories) implements Lock {
+        @Override public boolean valid(Player player) {
+            var current = accessible(halves.getFirst(), player);
+            return current.equals(halves) && ChestLocks.histories(current).equals(histories) && !blocked(histories, player);
+        }
+
+        @Override public boolean unlock(Player player, boolean flawless) {
+            write(halves, "");
+            return true;
+        }
+
+        @Override public void jam(Player player, boolean shared, long until) {
+            var scope = shared ? LockpickingSettings.JamScope.ALL : LockpickingSettings.JamScope.SELF;
+            for (var history : histories) history.record(scope, player.getUUID(), player.level().getGameTime(), until);
+            halves.forEach(ChestBlockEntity::setChanged);
+        }
+
+        @Override public boolean canOpen(Player player) {
+            return accessible(halves.getFirst(), player, false).equals(halves);
+        }
+
+        @Override public void open(ServerPlayer player) {
+            var pos = halves.getFirst().getBlockPos();
+            player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+        }
+    }
+
+    private record RewardLock(ServerPlayer owner, ServerLevel level, BlockPos pos, RewardLocks.Target target) implements Lock {
+        private RewardLock(ServerPlayer player, RewardLocks.Target target) {
+            this(player, player.level(), target.pos().immutable(), target);
+        }
+
+        boolean reachable() {
+            return owner.level() == level && !owner.isSpectator() && owner.isAlive()
+                    && owner.containerMenu == owner.inventoryMenu && owner.isWithinBlockInteractionRange(pos, 0)
+                    && level.hasChunkAt(pos) && level.mayInteract(owner, pos) && pos.equals(target.pos());
+        }
+
+        @Override public boolean valid(Player player) {
+            return reachable() && target.valid(owner) && !target.jammed(owner);
+        }
+
+        @Override public boolean unlock(Player player, boolean flawless) { return target.unlock(owner, flawless); }
+        @Override public void jam(Player player, boolean shared, long until) { target.jam(owner, shared, until); }
+        @Override public boolean canOpen(Player player) { return reachable() && target.canOpen(owner); }
+        @Override public void open(ServerPlayer player) { target.open(owner); }
+    }
+
+    public static Optional<PickAttempt> beginReward(ServerPlayer player, RewardLocks.Target target) {
+        var lock = new RewardLock(player, target);
+        var stack = player.getMainHandItem();
+        if (!RewardLocks.isLockpick(stack) || Lockpick.committed(stack) || !lock.valid(player)) return Optional.empty();
+        return Optional.of(new PickAttempt(player, lock, Difficulty.valueOf(target.tier().name()),
+                Lockbox.settings(player.level().getServer())));
+    }
+
+    static boolean useReward(ServerPlayer player, RewardLocks.Target target) {
+        var lock = new RewardLock(player, target);
+        if (!lock.reachable() || !target.valid(player)) return false;
+        var held = player.getMainHandItem();
+        var tier = Difficulty.valueOf(target.tier().name());
+        if (held.getItem() instanceof SkeletonKey key && key.opens(tier)) {
+            if (target.unlock(player, false)) {
+                held.consume(1, player);
+                if (lock.canOpen(player)) lock.open(player);
+            }
+        } else if (RewardLocks.isLockpick(held) && !target.jammed(player)) {
+            beginReward(player, target).ifPresent(attempt -> PuzzleSessions.start(player, attempt));
+        } else {
+            player.sendOverlayMessage(Component.translatable(target.jammed(player) ? "lockbox.jammed" : "lockbox.requires",
+                    Component.translatable("item.lockbox." + SkeletonKey.name(tier))));
+        }
+        return true;
     }
 
     /** Receives adjudicated events from server gameplay, never client-supplied counts or costs. */
@@ -164,8 +253,9 @@ public final class ChestLocks {
 
         private final Player player;
         private final ItemStack pick;
-        private final List<ChestBlockEntity> halves;
-        private final List<LockJams> histories;
+        private final Lock lock;
+        private final int basePercent;
+        private final int flawlessPercent;
         private final Difficulty difficulty;
         private final LockpickingSettings.Round round;
         private final boolean enchanted;
@@ -175,12 +265,14 @@ public final class ChestLocks {
         private int wear;
         private Result result = Result.ACTIVE;
 
-        private PickAttempt(Player player, List<ChestBlockEntity> halves, List<LockJams> histories,
-                            Difficulty difficulty, LockpickingSettings settings) {
+        private PickAttempt(Player player, Lock lock, Difficulty difficulty, LockpickingSettings settings) {
             this.player = player;
             this.pick = player.getMainHandItem();
-            this.halves = halves;
-            this.histories = histories;
+            this.lock = lock;
+            this.basePercent = lock instanceof RewardLock reward ? reward.target.basePercent() : 0;
+            this.flawlessPercent = lock instanceof RewardLock reward ? reward.target.flawlessPercent() : 0;
+            if (basePercent < 0 || flawlessPercent < 0 || basePercent > Integer.MAX_VALUE - flawlessPercent)
+                throw new IllegalArgumentException("Reward percentages must be nonnegative and fit in an integer");
             this.difficulty = difficulty;
             this.round = settings.resolve(difficulty, PickingAttribute.snapshot(player));
             this.enchanted = pick.getEnchantments().keySet().stream().anyMatch(holder -> holder.is(Lockpick.ONE_LAST_TURN));
@@ -191,6 +283,12 @@ public final class ChestLocks {
         public int pins() { return pins; }
         public int misses() { return misses; }
         public boolean lastTurn() { return lastTurn; }
+        public boolean flawless() { return misses == 0 && !lastTurn; }
+        public int basePercent() { return basePercent; }
+        public int flawlessPercent() { return flawlessPercent; }
+        void open(ServerPlayer player) {
+            if (player == this.player && canOpen()) lock.open(player);
+        }
         boolean owns(ItemStack stack) { return lastTurn && result == Result.ACTIVE && pick == stack; }
 
         boolean stillPlaying() {
@@ -199,14 +297,13 @@ public final class ChestLocks {
         }
 
         private boolean validLock() {
-            var current = accessible(halves.getFirst(), player);
-            return current.equals(halves) && histories(current).equals(histories) && !blocked(histories, player);
+            return lock.valid(player);
         }
 
         boolean canOpen() {
             return result == Result.SUCCESS && player.containerMenu == player.inventoryMenu
                     && (player.getMainHandItem() == pick || (pick.isEmpty() && player.getMainHandItem().isEmpty()))
-                    && accessible(halves.getFirst(), player, false).equals(halves);
+                    && lock.canOpen(player);
         }
 
         void forfeit() {
@@ -253,14 +350,13 @@ public final class ChestLocks {
         private Result finish(Result outcome) {
             result = outcome;
             if (outcome == Result.SUCCESS) {
-                write(halves, "");
+                if (!lock.unlock(player, flawless())) result = Result.INVALID;
             } else {
                 wear += round.durability().failure(difficulty);
                 if (outcome == Result.JAMMED) {
                     long now = player.level().getGameTime();
                     long until = round.jams().deadline(now);
-                    for (var history : histories) history.record(round.jams().scope(), player.getUUID(), now, until);
-                    halves.forEach(ChestBlockEntity::setChanged);
+                    lock.jam(player, round.jams().scope() == LockpickingSettings.JamScope.ALL, until);
                 }
             }
             if (lastTurn && !pick.isEmpty()) {

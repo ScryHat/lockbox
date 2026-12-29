@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 public final class LockScreen extends CompatScreen {
     private final Consumer<Action> send;
     private PuzzleState state;
-    private long received, frame, popupStart, popupBonus;
+    private long received, frame;
     private int previousPin;
     private boolean waiting, closed, spaceDown;
     private float scale, left, top;
@@ -49,14 +49,9 @@ public final class LockScreen extends CompatScreen {
         screen.received = PuzzleSessions.now();
         screen.frame = 0;
         screen.waiting = false;
-        if (update.streakBonus() > 0) {
-            screen.popupStart = screen.received;
-            screen.popupBonus = update.streakBonus();
-        }
         var sound = client.getSoundManager();
         switch (update.stage()) {
             case LAST_TURN -> {
-                screen.popupBonus = 0;
                 sound.play(Sounds.chime(1.5f));
                 sound.play(Sounds.chime(1));
             }
@@ -133,7 +128,7 @@ public final class LockScreen extends CompatScreen {
         g.pose().pushMatrix();
         g.pose().translate(left, top).scale(scale);
         new LockArt(g, font, state, frame).draw(previousPin, waiting,
-                x >= 87 && x <= 213 && y >= 226 && y <= 253, now - popupStart, popupBonus);
+                x >= 87 && x <= 213 && y >= 226 && y <= 253);
         g.pose().popMatrix();
     }
 }

@@ -105,12 +105,14 @@ final class SettingsJson {
             if (center < max / 200.0 || movement.centerMax() > 1 - max / 200.0)
                 throw new IllegalArgumentException(path + "green_max extends beyond the movement center limits");
             tiers.put(difficulty, new Tier(pins, number(path + "seconds", 0.001, 86400), min, max,
-                    number(path + "speed", 0.001, 100), integer(path + "allowed_misses", 0, 10000),
+                    number(path + "speed", 0.001, 100), integer(path + "allowed_misses", -1, 10000),
                     integer(path + "pins_lost", 0, pins)));
         }
         var rewards = new Rewards(number("rewards.perfect_inset", 0, Math.nextDown(0.5)),
-                number("rewards.perfect_seconds", 0, 86400), integer("rewards.streak_pins", 1, 100),
-                number("rewards.streak_seconds", 0, 86400));
+                number("rewards.perfect_seconds", 0, 86400));
+        // Validate retired fields so existing full datapack overrides still load.
+        if (numbers.containsKey("rewards.streak_pins")) integer("rewards.streak_pins", 1, 100);
+        if (numbers.containsKey("rewards.streak_seconds")) number("rewards.streak_seconds", 0, 86400);
         var input = new Input(integer("input.hit_ms", 0, 60000), integer("input.miss_ms", 0, 60000),
                 integer("input.unlock_ms", 0, 60000), integer("input.failure_ms", 0, 60000));
         var bonuses = new Bonuses(number("bonuses.precision", 0, 100), number("bonuses.control", 0, 100),

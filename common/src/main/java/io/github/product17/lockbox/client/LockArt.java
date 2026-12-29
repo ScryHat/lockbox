@@ -13,8 +13,9 @@ record LockArt(GuiGraphicsExtractor g, Font font, PuzzleState s, long age) {
     private static final int INK = 0xff100f17, GOLD = 0xffe5b864, PALE = 0xfffff1bd, JADE = 0xff77eb9d;
     private static final int RED = 0xffff9776, STEEL = 0xff36545a, LIGHT = 0xff749399, DARK = 0xff162c35;
 
-    void draw(int previous, boolean pressed, boolean hover, long popupAge, long popupBonus) {
+    void draw(int previous, boolean pressed, boolean hover) {
         chest();
+        if (s.showsLoot()) loot();
         g.pose().pushMatrix();
         g.pose().translate(0, 20);
         int visible = Math.min(7, s.pins().size());
@@ -50,16 +51,18 @@ record LockArt(GuiGraphicsExtractor g, Font font, PuzzleState s, long age) {
             }
         }
         g.pose().popMatrix();
-        if (popupBonus > 0 && popupAge < 900 && (s.playing() || s.stage() == WON)) {
-            double t = popupAge / 900.0;
-            int y = 48 + (int) Math.round(59 * t * t - 55 * t);
-            bevel(197, y - 8, 42, 16, 0xff19363d, GOLD, INK);
-            text(seconds(popupBonus), 218, y, 36, 1.12f, PALE);
-            for (int sign : new int[]{-1, 1}) diamond(218 + sign * (24 + (int) (7 * t)), y, t < .45 ? 2 : 1, PALE);
-        }
     }
 
     private long phaseAge() { return s.stage() == READY ? 0 : s.phaseAge() + age; }
+
+    private void loot() {
+        if (s.stage() == WON) {
+            text("+" + s.lootPercent() + "% LOOT EARNED", 150, -9, 244, 1.3f, GOLD);
+        } else if (s.flawlessPercent() > 0) {
+            text(s.flawless() ? "+" + s.flawlessPercent() + "% IF FLAWLESS" : "FLAWLESS LOST",
+                    150, -7, 244, 1.15f, s.flawless() ? JADE : RED);
+        }
+    }
 
     private void chest() {
         boolean open = s.stage() == WON;
@@ -213,16 +216,12 @@ record LockArt(GuiGraphicsExtractor g, Font font, PuzzleState s, long age) {
         bevel(44, 173, 212, 24, 0xff101c22, 0xff0c131a, 0xff546366);
         rect(107, 176, 1, 17, 0xff426069);
         rect(192, 176, 1, 17, 0xff426069);
-        text("STREAK", 76, 179, 58, .9f, 0xffe6d3ae);
+        if (s.showsLoot()) {
+            text("LOOT", 76, 179, 58, .9f, 0xffe6d3ae);
+            text("+" + (s.stage() == WON ? s.lootPercent() : s.basePercent()) + "%", 76, 190, 56, 1, GOLD);
+        }
         text(s.difficulty().name(), 150, 179, 78, .9f, 0xffe6d3ae);
         text("MISSES LEFT", 224, 179, 57, .88f, 0xffe6d3ae);
-        if (s.goal() > 5) text(s.streak() + "/" + s.goal(), 76, 190, 56, 1, GOLD);
-        else for (int i = 0; i < s.goal(); i++) {
-            int x = 76 + (2 * i - s.goal() + 1) * 6;
-            boolean lit = i < s.streak() || s.streakBonus() > 0 && age < 650;
-            diamond(x, 189, 4, lit ? GOLD : 0xff547079);
-            diamond(x, 189, 2, lit ? PALE : 0xff101c22);
-        }
         if (s.missesLeft() == 0 || s.allowed() > 6) {
             text(s.missesLeft() == 0 ? "NONE" : Integer.toString(s.missesLeft()), 224, 190, 56, 1,
                     s.missesLeft() == 0 ? RED : GOLD);
@@ -240,7 +239,7 @@ record LockArt(GuiGraphicsExtractor g, Font font, PuzzleState s, long age) {
         } else if (age < 650) {
             if (s.stage() == MISS) { label = "MISS"; color = RED; }
             else if (s.bonus() > 0) {
-                label = (s.streakBonus() == s.bonus() ? "STREAK " : "PERFECT ") + seconds(s.bonus());
+                label = "PERFECT " + seconds(s.bonus());
                 color = GOLD;
             }
             else if (s.stage() == HIT) { label = "PIN SET"; color = JADE; }

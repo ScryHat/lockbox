@@ -17,8 +17,8 @@ public final class PuzzleSession {
     private final long id;
     private final List<Pin> pins;
     private Stage stage = Stage.READY;
-    private int revision, best, streak;
-    private long sent, phaseStart, deadline, maximum, bonus, streakBonus;
+    private int revision, best;
+    private long sent, phaseStart, deadline, maximum, bonus;
     private int delay;
     private boolean opening;
 
@@ -34,9 +34,10 @@ public final class PuzzleSession {
         var round = attempt.round();
         int allowed = round.tier().allowedMisses();
         return new PuzzleState(id, revision, stage, attempt.difficulty(), pins, attempt.pins(),
-                Math.max(0, allowed - attempt.misses()), allowed, streak, round.rewards().streakPins(),
+                Math.max(0, allowed - attempt.misses()), allowed, 0, 0,
                 stage == Stage.READY ? maximum : Math.max(0, deadline - sent), maximum,
-                stage == Stage.READY ? 0 : sent - phaseStart, delay, bonus, streakBonus, attempt.lastTurn());
+                stage == Stage.READY ? 0 : sent - phaseStart, delay, bonus, 0, attempt.lastTurn(),
+                attempt.basePercent(), attempt.flawlessPercent(), attempt.flawless());
     }
 
     boolean closed() { return stage == Stage.CLOSED; }
@@ -106,10 +107,13 @@ public final class PuzzleSession {
         var round = attempt.round();
         int before = attempt.pins();
         stage = pins.get(before).judge(tap - phaseStart);
-        bonus = streakBonus = 0;
+        bonus = 0;
         if (stage == Stage.MISS) {
-            streak = 0;
             var result = attempt.miss();
+            if (result == PickAttempt.Result.INVALID) {
+                cancel();
+                return true;
+            }
             if (result == PickAttempt.Result.LAST_TURN) {
                 restart(now);
                 return true;
@@ -118,14 +122,13 @@ public final class PuzzleSession {
             delay = stage == Stage.JAMMED ? round.input().failureMs() : round.input().missMs();
         } else {
             var result = attempt.hit();
+            if (result == PickAttempt.Result.INVALID) {
+                cancel();
+                return true;
+            }
             if (attempt.pins() > best) {
                 best = attempt.pins();
                 if (stage == Stage.PERFECT) bonus = Math.round(round.rewards().perfectSeconds() * 1000);
-                if (++streak == round.rewards().streakPins()) {
-                    streak = 0;
-                    streakBonus = Math.round(round.rewards().streakSeconds() * 1000);
-                    bonus += streakBonus;
-                }
                 deadline += bonus;
                 maximum = Math.max(maximum, deadline - tap);
             }
@@ -145,7 +148,7 @@ public final class PuzzleSession {
         }
         stage = Stage.TIMEOUT;
         sent = now;
-        bonus = streakBonus = 0;
+        bonus = 0;
         delay = attempt.round().input().failureMs();
         revision++;
     }
@@ -153,8 +156,7 @@ public final class PuzzleSession {
     private void restart(long now) {
         // Keep the original pins and best progress: a setback must not make old rewards available again.
         stage = Stage.LAST_TURN;
-        streak = 0;
-        bonus = streakBonus = 0;
+        bonus = 0;
         delay = 0;
         phaseStart = sent = now;
         maximum = Math.round(attempt.round().seconds() * 1000);

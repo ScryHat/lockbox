@@ -62,13 +62,14 @@ final class AttemptTests {
             ItemStack pick = equip(player);
             var attempt = ChestLocks.beginPicking(chest, player).orElseThrow();
             attempt.hit();
-            attempt.miss();
+            boolean canMiss = attempt.round().tier().allowedMisses() > 0;
+            if (canMiss) attempt.miss();
             helper.assertTrue(pick.getDamageValue() == 0 && ChestLocks.canPick(chest, player), "Early wear or jam");
             helper.assertTrue(attempt.timeout() == TIMEOUT && ChestLocks.canPick(chest, player), "Timeout jammed lock");
             penalty += 5;
             attempt.timeout();
             attempt.miss();
-            helper.assertTrue(pick.getDamageValue() == 6 + penalty, "Incorrect timeout wear for " + tier);
+            helper.assertTrue(pick.getDamageValue() == (canMiss ? 6 : 1) + penalty, "Incorrect timeout wear for " + tier);
         }
 
         command(helper, POS, "lock journeyman");
@@ -121,10 +122,9 @@ final class AttemptTests {
         helper.assertTrue(stale.miss() == INVALID, "Stale attempt affected a fresh lock");
         var attempt = ChestLocks.beginPicking(chest, first, all).orElseThrow();
         attempt.hit();
-        attempt.miss();
         helper.assertTrue(pick.getDamageValue() == 0 && attempt.miss() == JAMMED, "Final miss did not jam");
         attempt.timeout();
-        helper.assertTrue(pick.getDamageValue() == 36, "Jam must charge 1 + 5 + 5 + 25 exactly once");
+        helper.assertTrue(pick.getDamageValue() == 31, "Jam must charge 1 + 5 + 25 exactly once");
         helper.assertTrue(!ChestLocks.canPick(chest, second) && !ChestLocks.canPick(chest, first), "Shared jam");
         command(helper, POS, "inspect");
         var level = helper.getLevel();
@@ -145,7 +145,6 @@ final class AttemptTests {
         helper.assertTrue(ChestLocks.canPick(loaded, first), "New lock inherited jam");
         equip(first);
         var self = ChestLocks.beginPicking(loaded, first, policy(helper, JamScope.SELF, OptionalDouble.empty())).orElseThrow();
-        self.miss();
         self.miss();
         helper.assertTrue(!ChestLocks.canPick(loaded, first) && ChestLocks.canPick(loaded, second), "Personal jam");
         command(helper, POS, "unlock");
@@ -174,11 +173,9 @@ final class AttemptTests {
         equip(first);
         var timed = ChestLocks.beginPicking(left, first, policy(helper, JamScope.SELF, OptionalDouble.of(0.005))).orElseThrow();
         timed.miss();
-        timed.miss();
         helper.assertTrue(!ChestLocks.canPick(right, first) && ChestLocks.canPick(right, second), "Double chest scope");
         equip(second);
         var other = ChestLocks.beginPicking(right, second, policy(helper, JamScope.SELF, OptionalDouble.empty())).orElseThrow();
-        other.miss();
         other.miss();
         var a = reload(helper, left);
         var b = reload(helper, right);

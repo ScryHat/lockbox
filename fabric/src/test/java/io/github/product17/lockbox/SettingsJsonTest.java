@@ -24,7 +24,7 @@ class SettingsJsonTest {
     @Test
     void honorsPackOrderAndKeepsLastGoodSnapshot(@TempDir Path root) throws IOException {
         var base = pack(root, "base", defaults());
-        var override = pack(root, "override", defaults().replace("\"seconds\": 17.5", "\"seconds\": 9.25"));
+        var override = pack(root, "override", defaults().replace("\"seconds\": 9,", "\"seconds\": 9.25,"));
         var broken = pack(root, "broken", "{\"tiers\":");
         try (var valid = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(base, override));
              var invalid = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(base, override, broken))) {
@@ -35,7 +35,7 @@ class SettingsJsonTest {
             assertTrue(rejected.error().contains("broken"));
             assertSame(loaded.settings(), rejected.settings());
             var startup = Lockbox.load(invalid, null);
-            assertEquals(17.5, startup.settings().tiers().get(Difficulty.APPRENTICE).seconds());
+            assertEquals(9, startup.settings().tiers().get(Difficulty.APPRENTICE).seconds());
             assertTrue(Lockbox.load(valid, startup).error().isEmpty());
         }
     }
@@ -107,8 +107,8 @@ class SettingsJsonTest {
         var original = settings.resolve(Difficulty.APPRENTICE, Bonuses.NONE);
         var equipped = settings.resolve(Difficulty.APPRENTICE, new Bonuses(1, 2, 3, 0.5));
         assertEquals(new Bonuses(1, 5, 3, 1.75), equipped.bonuses());
-        assertEquals(19.25, equipped.seconds());
-        assertEquals(18.75, original.seconds());
+        assertEquals(10.75, equipped.seconds());
+        assertEquals(10.25, original.seconds());
         assertThrows(UnsupportedOperationException.class, () -> settings.tiers().clear());
     }
 
@@ -116,8 +116,9 @@ class SettingsJsonTest {
     void rejectsInvalidOrAmbiguousFilesWithFieldNames() throws IOException {
         String json = defaults();
         reject(json.replace("\"pins\": 3", "\"pins\": 2.5"), "tiers.novice.pins");
-        reject(json.replace("\"speed\": 1.4", "\"speed\": \"1.4\""), "tiers.novice.speed");
-        reject(json.replace("\"green_min\": 32", "\"green_min\": 41"), "tiers.novice.green_max");
+        reject(json.replace("\"speed\": 1.55", "\"speed\": \"1.55\""), "tiers.novice.speed");
+        reject(json.replace("\"green_min\": 30", "\"green_min\": 41"), "tiers.novice.green_max");
+        reject(json.replace("\"allowed_misses\": -1", "\"allowed_misses\": -2"), "tiers.master.allowed_misses");
         reject(json.replace("\"center_min\": 0.24", "\"center_min\": 0.1"), "tiers.novice.green_max");
         reject(json.replace("\"chance\": 0", "\"chance\": 0, \"chance\": 1"), "bonuses.chance");
         reject(json.replace("\"chance\": 0", "\"chance\": 0, \"extra\": 1"), "bonuses.extra");

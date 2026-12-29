@@ -1,5 +1,12 @@
 # Lockbox releases
 
+## 0.3.0
+
+- Shortens the five lock timers to 10, 9, 8, 7 and 6 seconds, tightens timing windows and reduces allowed misses. Master needs +2 Chance for one spare miss, but anyone can try.
+- Removes streak bonuses. Perfect hits on new pins still grant one second.
+- Adds optional reward chest integration with a loot percentage and a flawless bonus. Ordinary chest loot is unchanged. Update both server and clients together.
+- Updates the browser game to match the new presets, with pick wear and an attribute toggle for practice.
+
 ## 0.2.3
 
 - Adds Minecraft Java Edition 26.1 and 26.3, so Lockbox now has the same version for 26.1, 26.2, 26.3 and 26.4. The 26.1 jar also runs on 26.1.1 and 26.1.2. No gameplay changes.

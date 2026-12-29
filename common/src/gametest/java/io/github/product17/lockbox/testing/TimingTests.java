@@ -116,7 +116,7 @@ final class TimingTests {
                 && enchantment.value().isSupportedItem(tool) && !enchantment.value().isSupportedItem(new ItemStack(Items.STICK))
                 && tool.getEnchantments().getLevel(enchantment) == 1, "Treasure restrictions");
         var enhanced = session.state();
-        helper.assertTrue(enhanced.allowed() == 4 && enhanced.maximum() == 20000, "Equipped time or chances missing");
+        helper.assertTrue(enhanced.allowed() == 2 && enhanced.maximum() == 16000, "Equipped time or chances missing");
         for (int i = 0; i < plain.pins().size(); i++) {
             var a = plain.pins().get(i);
             var b = enhanced.pins().get(i);
@@ -127,13 +127,18 @@ final class TimingTests {
                 + "{type:'lockbox:chance',id:'lockbox:hat',amount:2.7,operation:'add_value',slot:'head'},"
                 + "{type:'lockbox:time',id:'lockbox:wrong',amount:30,operation:'add_value',slot:'feet'}]]"));
         var base = Lockbox.settings(helper.getLevel().getServer());
+        for (int chance = 0; chance <= 2; chance++) {
+            var gear = new LockpickingSettings.Bonuses(0, 0, chance, 0);
+            var master = base.resolve(plain.difficulty(), gear);
+            helper.assertTrue(master.tier().allowedMisses() == (chance == 2 ? 1 : 0), "Master Chance threshold");
+        }
         var settings = new LockpickingSettings(base.tiers(), base.movement(), base.rewards(), base.input(),
                 new LockpickingSettings.Bonuses(0, 0, .5, 1.25), base.jams(), base.durability(), base.lockedChestBreakBehavior());
         var round = ChestLocks.beginPicking(chest, player, settings).orElseThrow().round();
-        helper.assertTrue(round.tier().allowedMisses() == 7 && round.seconds() == 21.25
-                && session.state().allowed() == 4, "Gear slots, baseline addition or attempt snapshot");
+        helper.assertTrue(round.tier().allowedMisses() == 5 && round.seconds() == 17.25
+                && session.state().allowed() == 2, "Gear slots, baseline addition or attempt snapshot");
         player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
-        helper.assertTrue(round.tier().allowedMisses() == 7 && create(player).state().allowed() == 4, "Gear change");
+        helper.assertTrue(round.tier().allowedMisses() == 5 && create(player).state().allowed() == 2, "Gear change");
         start();
         session.cancel();
         helper.assertTrue(!tool.isEmpty() && !session.state().lastTurn(), "Deliberate exit activated enchantment");
@@ -143,12 +148,12 @@ final class TimingTests {
         var tool = enchanted();
         tool.set(DataComponents.UNBREAKABLE, net.minecraft.util.Unit.INSTANCE);
         start();
-        for (int i = 0; i < 5; i++) tap(Stage.MISS);
+        for (int i = 0; i < 3; i++) tap(Stage.MISS);
         tap(Stage.PERFECT);
         tap(Stage.PERFECT);
         var retry = tap(Stage.MISS);
         helper.assertTrue(retry.lastTurn() && retry.stage() == Stage.LAST_TURN && retry.index() == 2
-                && retry.missesLeft() == 5 && retry.remaining() == 22500 && retry.maximum() == 22500
+                && retry.missesLeft() == 3 && retry.remaining() == 17000 && retry.maximum() == 17000
                 && retry.streak() == 0 && !tool.isEmpty() && ChestLocks.canPick(chest, player), "First jam not rescued");
         var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
         var saved = ItemStack.CODEC.encodeStart(ops, tool).getOrThrow();
@@ -162,7 +167,7 @@ final class TimingTests {
         tap(Stage.MISS);
         helper.assertTrue(tap(Stage.PERFECT).bonus() == 0 && tap(Stage.PERFECT).bonus() == 0,
                 "Farmed replayed pins after retry");
-        for (int i = 0; i < 5; i++) tap(Stage.MISS);
+        for (int i = 0; i < 3; i++) tap(Stage.MISS);
         helper.assertTrue(session.state().stage() == Stage.JAMMED && tool.isEmpty() && !ChestLocks.canPick(chest, player),
                 "Second jam did not break unbreakable pick or save jam");
         ChestTests.command(helper, POS, "lock expert");
@@ -199,7 +204,7 @@ final class TimingTests {
         now += 32000;
         session.tick(now, 0);
         var retry = session.state();
-        helper.assertTrue(retry.stage() == Stage.LAST_TURN && retry.index() == 1 && retry.remaining() == 30000,
+        helper.assertTrue(retry.stage() == Stage.LAST_TURN && retry.index() == 1 && retry.remaining() == 20000,
                 "Timeout did not restore original timer and pins");
         tap(Stage.HIT);
         var win = tap(Stage.HIT);
@@ -213,14 +218,14 @@ final class TimingTests {
         helper.assertTrue(tap(Stage.PERFECT).bonus() == 1000, "Perfect did not award one second");
         tap(Stage.HIT);
         var miss = tap(Stage.MISS);
-        helper.assertTrue(miss.index() == 1 && miss.streak() == 0 && miss.missesLeft() == 2, "Setback");
+        helper.assertTrue(miss.index() == 1 && miss.missesLeft() == 0, "Setback");
         var replay = tap(Stage.PERFECT);
-        helper.assertTrue(replay.bonus() == 0 && replay.streak() == 0, "Farmed a regained pin");
+        helper.assertTrue(replay.bonus() == 0, "Farmed a regained pin");
         tap(Stage.PERFECT);
         tap(Stage.HIT);
         helper.assertTrue(pick.getDamageValue() == 0, "Premature wear");
         var win = tap(Stage.PERFECT);
-        helper.assertTrue(win.stage() == Stage.WON && win.bonus() == 6000 && win.streakBonus() == 5000
+        helper.assertTrue(win.stage() == Stage.WON && win.bonus() == 1000 && win.streakBonus() == 0
                 && pick.getDamageValue() == 11 && !ChestLocks.locked(chest), "Final pin did not settle");
         helper.assertTrue(!session.input(action(win, Button.OPEN, 0), now, 0), "Ignored Open delay");
         helper.setBlock(POS, Blocks.AIR);

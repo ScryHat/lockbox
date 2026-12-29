@@ -53,7 +53,7 @@ public record LockpickingSettings(Map<Difficulty, Tier> tiers, Movement movement
     public record Movement(double centerMin, double centerMax, double traversalsPerSecond,
                            double speedMin, double speedMax, double startAtTopChance) {}
 
-    public record Rewards(double perfectInset, double perfectSeconds, int streakPins, double streakSeconds) {}
+    public record Rewards(double perfectInset, double perfectSeconds) {}
 
     public record Input(int hitMs, int missMs, int unlockMs, int failureMs) {}
 
@@ -79,7 +79,7 @@ public record LockpickingSettings(Map<Difficulty, Tier> tiers, Movement movement
                 Math.clamp(total.chance(), 0, 100), Math.clamp(total.time(), 0, 86400));
         var base = tiers.get(difficulty);
         var tier = new Tier(base.pins(), base.seconds(), base.greenMin(), base.greenMax(),
-                base.speed() * (1 - effective.control() / 100), base.allowedMisses() + (int) effective.chance(),
+                base.speed() * (1 - effective.control() / 100), Math.max(0, base.allowedMisses() + (int) effective.chance()),
                 base.pinsLost());
         return new Round(tier, movement, rewards, input, effective, jams, durability);
     }

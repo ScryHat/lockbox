@@ -48,6 +48,7 @@ public final class ChestTests {
     }
 
     public static void run(GameTestHelper helper, Function<BlockPos, IntConsumer> transfer) {
+        RewardTests.run(helper);
         BreakTests.run(helper);
         var level = helper.getLevel();
         var pos = helper.absolutePos(POS);

@@ -13,6 +13,9 @@ button{font:600 13px system-ui;color:inherit;background:#1d3038;border:1px solid
 button:hover{filter:brightness(1.2)}button:focus-visible,canvas:focus-visible{outline:2px solid #ffe1a4;outline-offset:3px}
 canvas{display:block;width:100%;image-rendering:pixelated;touch-action:manipulation;cursor:pointer}
 #lock{position:relative}
+#reward,#earned{min-height:1.4em;text-align:center;font:bold clamp(13px,2.6vw,18px) monospace;color:#f3c66b;text-shadow:1px 2px #10151b}
+#extra{color:#85efaf}#extra.lost{color:#ffa083}
+#wear{color:#c4d6d8;font:12px monospace;margin:6px 0;text-align:center}
 #action{position:absolute;left:29%;width:42%;background:transparent;border:0;padding:0;color:transparent;font-size:0}
 p{text-align:center;line-height:1.55;color:#d2d9d6;margin:12px 0 16px}em{font-style:normal;color:#8ee4a8;font-weight:600}
 kbd{font:12px monospace;background:#25343b;padding:2px 5px;border:1px solid #56707a;border-bottom-width:2px;border-radius:4px}
@@ -43,25 +46,30 @@ nav button{font-size:12px;padding:9px 1px}nav [aria-pressed=true]{background:#e5
 <section id="game">
 <div id="timer" role="progressbar" aria-label="Time remaining"></div>
 <div id="status" role="status"></div>
+<div id="reward" role="status"><span id="base"></span><span id="extra"></span></div>
 <div id="lock">
 <canvas width="300" height="240" tabindex="0" aria-label="Click anywhere on the lock when the moving white bar enters the green band."></canvas>
 <button id="action">Start</button>
 </div>
 <nav aria-label="Difficulty" id="tiers"></nav>
 <p id="rules"></p>
+<div id="wear"></div>
 <p>Tap the lock or hit <kbd>Space</kbd> when the white bar is <em>in the green</em>.<br><span id="help"></span></p>
 <div class="options">
+<label class="pick-option" id="gearOption"><input id="gear" type="checkbox">Test attributes</label>
 <label class="pick-option"><input id="pick" type="checkbox" checked>Animated pick</label>
 <label class="pick-option"><input id="sound" type="checkbox" checked>Sound</label>
 </div>
+<p id="gearStats" hidden>+12 Precision · +35 Control · +3 Chance · +10s Time</p>
 <details id="custom" hidden open><summary>Timing controls</summary>
 <label>Bar speed<input id="speed" type="range" min="40" max="200" step="10" value="100"><output id="rate"></output></label>
 <label>Green zone<input id="zone" type="range" min="8" max="40" step="2" value="24"><output id="width"></output></label>
 </details>
-<footer><button id="reset">↻ Reset</button><span class="hint">ESC · PAUSE / RESUME</span><button id="pause">Pause</button></footer>
+<footer><button id="reset">↻ Reset</button><span class="hint" id="hint"></span><button id="pause">Pause</button></footer>
 </section>
 <section id="inventory" hidden>
  <h2>Chest</h2>
+ <p id="earned"></p>
  <div id="slots"></div>
  <p>Sample inventory · Browser preview</p>
  <button id="again">Play again</button>
@@ -114,20 +122,20 @@ function chest(open){
  }
 }
 const tiers=[
- {name:'Novice',pins:3,seconds:Infinity,zone:[32,40],speed:1.4,allowed:5,loss:0},
- {name:'Apprentice',pins:4,seconds:35,zone:[25,32],speed:1.65,allowed:4,loss:0},
- {name:'Journeyman',pins:5,seconds:30,zone:[20,26],speed:1.9,allowed:3,loss:1},
- {name:'Expert',pins:6,seconds:25,zone:[15,21],speed:2.15,allowed:2,loss:2},
- {name:'Master',pins:7,seconds:20,zone:[7,10],speed:4.8,allowed:1,loss:0},
+ {name:'Novice',pins:3,seconds:10,zone:[30,37],speed:1.55,allowed:3,loss:0,base:0,extra:5},
+ {name:'Apprentice',pins:4,seconds:9,zone:[20,26],speed:2.25,allowed:2,loss:0,base:5,extra:6},
+ {name:'Journeyman',pins:5,seconds:8,zone:[12,15],speed:3.6,allowed:1,loss:1,base:10,extra:7},
+ {name:'Expert',pins:6,seconds:7,zone:[7,9],speed:5,allowed:0,loss:2,base:15,extra:8},
+ {name:'Master',pins:7,seconds:6,zone:[4,6],speed:6.5,allowed:-1,loss:0,base:20,extra:10},
  {name:'Custom',pins:5,seconds:Infinity,allowed:Infinity,loss:0}
 ];
 const lo=61,hi=137,span=hi-lo;
 const pick=$('pick');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 pick.checked=!reducedMotion.matches;
-let streakPop;
-let tier,N,count,misses,phase,targets,last,paused,feedback,until,blockUntil;
-let started,failure,remaining,clockMax,streak,best,notice,fromPin,missedPin,bonusText;
+let wear;
+let preset,tier,N,count,misses,phase,targets,last,paused,feedback,until,blockUntil;
+let started,failure,remaining,clockMax,best,notice,fromPin,missedPin,bonusText;
 const spacing=()=>Math.min(50,Math.floor(240/N));
 const pinX=i=>Math.round(150+(i-(N-1)/2)*spacing());
 const over=()=>count===N||!!failure;
@@ -156,22 +164,30 @@ function syncTime(now){
 function at(){return Math.round(lo+span*(1-Math.abs(1-phase)))}
 function bounds(i){
  const h=Math.round(span*(targets[i].width??Number($('zone').value))/100);
- const start=Math.round(lo+targets[i].center*span-h/2);
+ const start=Math.max(lo,Math.min(hi-h,Math.round(lo+targets[i].center*span-h/2)));
  return [start,start+h]
 }
 const missesLeft=()=>Math.max(0,tier.allowed-misses);
+const lootPercent=()=>tier.base+(count===N&&!misses?tier.extra:0);
 function display(){
+ if(timed()){
+   const won=count===N;
+   $('base').textContent=failure?'No loot earned':won?`+${lootPercent()}% LOOT EARNED`:'';
+   $('extra').hidden=over();
+   $('extra').classList.toggle('lost',misses>0);
+   $('extra').textContent=misses?'FLAWLESS LOST':`+${tier.extra}% IF FLAWLESS`;
+   $('wear').textContent=`Pick wear: ${wear} / 100${failure==='Lock jammed'?' · Jammed for you: 20 min · Retry uses a new chest':''}`;
+ }
  const state=paused?'Paused':failure||(count===N?'Chest unlocked!':!started?'Ready':notice||`Pin ${count+1} of ${N}`);
- $('status').textContent=`${state}. ${count} of ${N} set. Streak ${streak}. ${Number.isFinite(tier.allowed)?missesLeft():'Unlimited'} misses left. ${bonusText}`;
+ $('status').textContent=`${state}. ${count} of ${N} set. ${timed()&&!failure?`Loot +${lootPercent()}%. `:''}${Number.isFinite(tier.allowed)?missesLeft():'Unlimited'} misses left. ${bonusText}`;
  $('action').textContent=paused?'Resume':count===N?'Open':failure?'Retry':!started?'Start':'Set pin';
  $('pause').textContent=paused?'Resume':'Pause';$('pause').disabled=!started||over();
  updateClock()
 }
 function reset(){
  $('inventory').hidden=true;$('game').hidden=false;
- N=tier.pins;count=misses=until=blockUntil=streak=best=fromPin=0;missedPin=-1;
+ N=tier.pins;count=misses=until=blockUntil=best=fromPin=wear=0;missedPin=-1;
  paused=false;started=!timed();feedback=failure=notice=bonusText='';
- streakPop=null;
  last=performance.now();clockMax=remaining=tier.seconds;
  $('timer').hidden=!timed();
  $('timer').removeAttribute('aria-valuenow');
@@ -183,16 +199,25 @@ function reset(){
  }));
  phase=targets[0].start;display();draw(last)
 }
-function choose(t){
- tier=t;
+function choose(base){
+ preset=base;
+ const enhanced=!!base.zone&&$('gear').checked;
+ $('gearOption').hidden=!base.zone;
+ $('gearStats').hidden=!enhanced;
+ const t=tier={...base,allowed:Math.max(0,base.allowed+(enhanced?3:0))};
+ if(enhanced){t.zone=base.zone.map(n=>n+12);t.speed*=.65;t.seconds+=10}
  canvas.height=240+pinOffset();
  $('action').style.top=`${100*(206+pinOffset())/canvas.height}%`;
  $('action').style.height=`${100*27/canvas.height}%`;
  for(const button of $('tiers').children)button.setAttribute('aria-pressed',button.textContent===t.name);
  $('custom').hidden=!!t.zone;
- const penalty=t.loss?`Lose ${t.loss} pin${t.loss===1?'':'s'} per miss`:'No pins lost';
- $('rules').textContent=`${t.pins} pins · ${t.zone?t.zone.join('–')+'% green':'Adjustable timing'} · ${penalty}`;
- $('help').textContent=timed()?'Bright center: +1s · Three new pins in a row: +5s':
+ $('reward').hidden=$('wear').hidden=!timed();
+ $('pause').hidden=timed();
+ $('reset').textContent=timed()?'↻ New chest':'↻ Reset';
+ $('hint').textContent=timed()?'ESC · FORFEIT':'ESC · PAUSE / RESUME';
+ const penalty=!t.allowed?'First miss jams':t.loss?`Lose ${t.loss} pin${t.loss===1?'':'s'} per miss`:'No pins lost';
+ $('rules').textContent=`${t.pins} pins · ${t.zone?t.seconds+'s · '+t.zone.join('–')+'% green':'Adjustable timing'} · ${penalty}`;
+ $('help').textContent=timed()?'Bright center: +1s per new pin'+(base.allowed<0?' · Master: +2 Chance for one miss':''):
    Number.isFinite(t.allowed)?`Untimed · ${t.allowed} misses allowed.`:'Practice with unlimited time and misses.';
  reset()
 }
@@ -259,18 +284,15 @@ function statusPlate(){
  bevel(44,173,212,24,'#101c22','#0c131a','#546366');
  for(const x of [107,192])rect(x,176,1,17,'#426069');
  g.textAlign='center';g.font='bold 8px monospace';g.fillStyle='#e6d3ae';
- g.fillText('STREAK',76,182);
+ g.fillText('LOOT',76,182);
  g.fillText(tier.name.toUpperCase(),150,182);
  g.fillText('MISSES LEFT',224,182);
- for(let i=0;i<3;i++){
-   const x=62+i*14;
-   diamond(x,189,4,i<streak||bonusText.includes('streak')?gold:'#547079');
-   diamond(x,189,2,i<streak||bonusText.includes('streak')?pale:'#101c22')
- }
+ g.fillStyle=gold;
+ g.fillText(timed()&&!failure?`+${lootPercent()}%`:'—',76,192);
  const left=missesLeft();
- if(!Number.isFinite(left)||!left){
+ if(!Number.isFinite(left)||!left||tier.allowed>6){
    g.fillStyle=left?jade:'#ffa77f';
-   g.fillText(left?'UNLIMITED':'NONE',224,192)
+   g.fillText(!left?'NONE':Number.isFinite(left)?`${left}/${tier.allowed}`:'UNLIMITED',224,192)
  }else{
    for(let i=0;i<tier.allowed;i++){
      const x=224+(i-(tier.allowed-1)/2)*10;
@@ -280,21 +302,6 @@ function statusPlate(){
  }
  g.fillStyle=bonusText?gold:feedback==='bad'?'#ffa77f':feedback==='good'?jade:'#d7e7eb';
  g.fillText(bonusText||notice||`${count}/${N} SET`,150,192,80)
-}
-function drawStreakPop(now){
- if(streakPop===null||paused||failure)return;
- const t=Math.max(0,now-streakPop)/900;
- if(t>=1){streakPop=null;return}
- const x=218,y=timerTop+(reducedMotion.matches?2:Math.round(12-55*t+59*t*t));
- g.save();
- g.globalAlpha=Math.min(1,(1-t)*3);
- g.font='bold 12px monospace';g.textAlign='center';g.lineWidth=3;
- g.strokeStyle=ink;g.fillStyle='#ffda75';
- g.strokeText('+5s',x,y);g.fillText('+5s',x,y);
- if(!reducedMotion.matches){
-   for(const side of [-1,1])diamond(x+side*Math.round(13+10*t),y-4, t<.45?2:1,pale)
- }
- g.restore()
 }
 const glyphs={
  S:[31,16,16,31,1,1,31],T:[31,4,4,4,4,4,4],A:[14,17,17,31,17,17,17],
@@ -323,7 +330,6 @@ function hangingButton(){
 }
 function draw(now){
  g.clearRect(0,0,canvas.width,canvas.height);chest(count===N);
- drawStreakPop(now);
  g.save();g.translate(0,pinOffset());
  const animated=pick.checked&&!over();
  const age=now-until+650;
@@ -352,6 +358,7 @@ function draw(now){
 function toggle(){
  if(!started||over())return;
  syncTime(performance.now());if(over())return;
+ if(timed()){fail('Forfeit',last);return}
  paused=!paused;display();draw(last)
 }
 function perfectZone(a,b){
@@ -424,6 +431,7 @@ function tone(event){
  osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+.15)
 }
 function fail(reason,now){
+ wear+=5*(tiers.indexOf(preset)+1);
  failure=reason;feedback='bad';blockUntil=now+500;until=0;
  bonusText='';display();draw(now)
 }
@@ -438,25 +446,20 @@ function attempt(){
  syncTime(now);if(over())return;
  fromPin=count;until=now+650;bonusText='';
  if(bar>=top&&bar<end){
+   wear++;
    const [a,b]=perfectZone(top,end);
    const perfect=bar>=a&&bar<b;
    count++;feedback='good';notice=perfect?'Perfect!':`Pin ${count} set!`;
    // A setback never lets the player farm time by replaying pins.
    if(count>best){
-     best=count;streak++;
-     const bonus=(perfect?1:0)+(streak===3?5:0);
-     if(timed()&&bonus){
-       remaining+=bonus;
-       if(streak===3)streakPop=now;
-       bonusText=`${bonus===6?'Perfect streak':streak===3?'3-pin streak':'Perfect'} +${bonus}s`
-     }
-     if(streak===3)streak=0
+     best=count;
+     if(timed()&&perfect){remaining++;bonusText='Perfect +1s'}
    }
    if(count<N)phase=targets[count].start;
    blockUntil=now+(count===N?500:100);
    tone(count===N?'unlock':'hit')
  }else{
-   misses++;streak=0;missedPin=count;feedback='bad';
+   wear+=5;misses++;missedPin=count;feedback='bad';
    if(misses>tier.allowed){fail('Lock jammed',now);tone('jam');return}
    tone('miss');
    const loss=Math.min(count,tier.loss);
@@ -487,7 +490,9 @@ for(let i=0;i<27;i++){
  $('slots').append(slot)
 }
 function openChest(){
- if(count!==N)return;
+ if(count!==N||performance.now()<blockUntil)return;
+ $('earned').hidden=!timed();
+ $('earned').textContent=timed()?$('base').textContent:'';
  $('game').hidden=true;$('inventory').hidden=false;$('again').focus()
 }
 canvas.onclick=attempt;
@@ -498,17 +503,18 @@ $('action').onclick=()=>count===N?openChest():attempt();
 $('again').onclick=()=>{reset();$('action').focus()};
 $('reset').onclick=reset;$('pause').onclick=toggle;
 document.addEventListener('keydown',e=>{
- if($('game').hidden||count===N)return;
+ if($('game').hidden)return;
  if(e.code==='Space'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
-  e.preventDefault();if(!e.repeat)attempt()
+  e.preventDefault();if(!e.repeat)count===N?openChest():attempt()
  }else if(e.key==='Escape'&&!e.repeat)toggle()
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&count<N)toggle()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!timed()&&!paused&&count<N)toggle()});
 function settings(){
  $('rate').value=(Number($('speed').value)/100).toFixed(1)+'×';
  $('width').value=$('zone').value+'%';draw(performance.now())
 }
 $('speed').oninput=$('zone').oninput=pick.onchange=settings;
+$('gear').onchange=()=>choose(preset);
 for(const t of tiers){
  const button=document.createElement('button');button.textContent=t.name;
  button.onclick=()=>choose(t);$('tiers').append(button)

@@ -10,27 +10,36 @@ Space while the white bar is in the green band. The hanging teal button
 below the lock changes from **Start** to **Set pin** and finally **Open**.
 Untimed rounds start immediately.
 The bar inside the lock above the pins drains as time passes, refills with bonuses, turns amber at
-10 seconds and red at 5. The lower plate shows streak diamonds, pin progress,
+10 seconds and red at 5. The lower plate shows loot percentage, pin progress,
 bonus time and remaining misses. Browser controls sit below the lock.
-Escape pauses or resumes. Changing difficulty resets the round.
+Escape forfeits a timed attempt. Only Custom practice can pause or resume.
+Changing difficulty, Retry and New chest start fresh with a new pick and chest.
 After the final pin, select **Open** to leave the puzzle and preview a
 sample chest inventory. **Play again** starts another round.
 
 | Difficulty | Pins | Seconds | Green band | Speed | Misses allowed | Pins lost |
 | --- | ---: | ---: | --- | --- | ---: | ---: |
-| Novice | 3 | Unlimited | 32–40% | 1.4× | 5 | 0 |
-| Apprentice | 4 | 35 | 25–32% | 1.65× | 4 | 0 |
-| Journeyman | 5 | 30 | 20–26% | 1.9× | 3 | 1 |
-| Expert | 6 | 25 | 15–21% | 2.15× | 2 | 2 |
-| Master | 7 | 20 | 7–10% | 4.8× | 1 | 0 |
+| Novice | 3 | 10 | 30–37% | 1.55× | 3 | 0 |
+| Apprentice | 4 | 9 | 20–26% | 2.25× | 2 | 0 |
+| Journeyman | 5 | 8 | 12–15% | 3.6× | 1 | 1 |
+| Expert | 6 | 7 | 7–9% | 5× | 0 | 2 |
+| Master | 7 | 6 | 4–6% | 6.5× | −1 | 0 |
 | Custom | 5 | Unlimited | Adjustable | Adjustable | Unlimited | 0 |
 
-Timed rounds award one second for the brighter center and five seconds
-for every three consecutive new pins. A gold +5s pops above the clock
-when the streak pays out. Misses clear the streak. Regaining
+Master starts at −1 before adding Chance. With +0 or +1 Chance the first
+miss jams the lock; +2 allows one miss. No attributes are required to start.
+Timed rounds award one second for the brighter center. Regaining
 lost pins earns no bonus. Exceeding the miss allowance or running out of
 time ends the round. Each preset varies target position, width, direction
 and speed per pin. Custom keeps the original timing sliders.
+
+Every tier can be attempted without attributes. Presets start with a plain
+pick and show default wear per attempt. **Test attributes** restarts the
+round with the example pick's +12 Precision, +35 Control, +3 Chance and
++10 seconds, without enchantments. Treasure reward previews show base loot bonuses
+of 0/5/10/15/20% plus 5/6/7/8/10% for no misses. Any green hit qualifies.
+The sample inventory is fixed; the preview does not roll a Minecraft loot
+pool or persist jam timers across fresh chests.
 
 Uncheck **Animated pick** to use the original artwork without restarting.
 The original view is the default when your device requests reduced motion.
@@ -117,8 +126,7 @@ chest is at `100 64 200`, run these as a mapper (permission level 2):
 Right-click the chest with the pick in your **main hand**. Click **Start**,
 then click the lock or **Set Pin** when the moving white bar crosses the
 green band. Space also activates the current action. Work left to right.
-The bright center awards +1 second; three consecutive new pins award +5.
-Missing resets the streak. Regaining lost pins earns no time. The last
+The bright center awards +1 second. Regaining lost pins earns no time. The last
 pin unlocks the chest for everyone. Click **Open** or press Space to see
 that chest's real inventory. Closing the screen after winning leaves it unlocked.
 
@@ -139,6 +147,30 @@ Tiers in ascending order are `novice`, `apprentice`, `journeyman`, `expert`
 and `master`. Key IDs follow `lockbox:<tier>_skeleton_key`. Keys have no
 recipes or automatic distribution. Map authors decide where to supply them.
 
+### Optional reward chests
+
+Lockbox works without a loot mod. Ordinary and trapped Minecraft chests
+never receive a reward modifier or display a loot offer. For a participating
+reward chest, the screen shows the base bonus and the extra bonus for a
+flawless pick separately. Any green hit counts; the bright center is only
+for bonus time. The first miss or One Last Turn permanently removes the
+flawless bonus for that attempt. A successful unlock shows the total earned.
+For example, an Expert offer of +15% and +8% yields +23% clean or +15%
+after a miss if equipped with extra Chance. These are additive points, not a multiplier on existing stats.
+
+On the server, a provider handles its own main-hand chest interaction and
+calls `io.github.product17.lockbox.api.RewardLocks.begin(player, target)`.
+The provider snapshots its tier, percentages and chest identity in `Target`,
+validates ownership/access and persists jams. `unlock(player, flawless)`
+must atomically claim the lock and return true only for the winner. A
+qualifying key bypasses jams and passes `false`; picking defers `open`
+until the player presses Open and the target passes `canOpen`. The provider
+owns all loot settings, rolls and storage. The client sends no loot amounts
+or success flags. Use matching Lockbox builds on the server and clients.
+
+For local 26.2 integration testing, run `./gradlew -Pmc=26.2 build releaseJars`.
+The matching Fabric and NeoForge jars are in `build/release/26.2/`.
+
 ### Enhanced lockpick and One Last Turn
 
 As an operator, use this **in chat** to give yourself an enhanced pick:
@@ -157,7 +189,7 @@ into a command block, or omit the leading slash in the server console.
 
 This example adds 12 percentage points of green width, slows the bar by 35%,
 allows three more misses and adds 10 seconds. A default Master lock therefore
-has a 19–22% band, 4 allowed misses and 20 seconds. The four bonuses are
+has a 16–18% band, 2 allowed misses and 16 seconds. The four bonuses are
 player attributes, not enchantments. Modifiers on other equipped items also
 work; set `slot` to the appropriate slot and give each modifier its own ID.
 The server snapshots the gear and datapack bonuses when the puzzle opens.
@@ -166,7 +198,7 @@ The server snapshots the gear and datapack bonuses when the puzzle opens.
 treasure enchantment. It is not in normal enchanting or random loot. The
 first timeout or miss beyond the allowance triggers a chime and a gold
 banner **instead of** ending the round. Set pins stay set, the original
-timer and chances refill, and the streak resets. Regaining old progress
+timer and chances refill. Regaining old progress
 still earns no bonuses. The second failure follows the usual jam/timeout rules.
 
 Once the gold banner appears, the original pick breaks at the end, even on
@@ -267,7 +299,7 @@ new attempts (excerpt, not a complete override):
   costs 1, including one regained after a setback. A miss costs 5 **instead**
   of 1, including the last miss. Jam and timeout add `failure_per_tier` times
   the tier number (Novice 1 through Master 5). For example, a Master jam
-  after one hit and two misses costs 36. Success adds no penalty. The original
+  after one hit and one miss without buffs costs 31. Success adds no penalty. The original
   pick takes the total once at the last pin, jam or timeout, using Minecraft
   damage and break handling. Opening the inventory is not a second charge.
 
@@ -281,9 +313,8 @@ active attempts or existing jam deadlines.
 
 ### Server settings
 
-The browser game above does not read datapacks. Minecraft settings use the
-same five presets except for their timers:
-**20 / 17.5 / 15 / 12.5 / 10 seconds**, Novice through Master.
+The offline browser game mirrors the five bundled presets, not server overrides:
+**10 / 9 / 8 / 7 / 6 seconds**, Novice through Master.
 
 ### Override example
 
@@ -316,7 +347,8 @@ Minecraft `/reload` alone does not mean Lockbox accepted the file.
 - `tiers`: `novice`, `apprentice`, `journeyman`, `expert`, `master`. Each has
   integer `pins` (1–100), `seconds` (0.001–86400), inclusive integer green
   width percentages `green_min` and `green_max` (1–100), `speed` multiplier
-  (0.001–100), integer `allowed_misses` (0–10000; next miss fails) and integer
+  (0.001–100), integer `allowed_misses` (−1 to 10000; add whole Chance points
+  before clamping to zero, then the next excess miss fails) and integer
   `pins_lost` per miss (0 through `pins`).
 - `movement`: `center_min` and `center_max` are fractions of the track from
   the top (0–1); even the widest band must fit at both extremes. Multiply
@@ -326,9 +358,8 @@ Minecraft `/reload` alone does not mean Lockbox accepted the file.
   Each minimum must be at most its maximum.
 - `rewards`: `perfect_inset` removes a fraction from **each** edge of the
   green band (0 to less than 0.5; 0.36 leaves the center 28% before rounding).
-  `perfect_seconds` and `streak_seconds` (0–86400) default to +1 and +5;
-  `streak_pins` (integer 1–100) defaults to three consecutive new pins.
-  Intended rules: bonuses stack, misses reset the streak, regained pins pay nothing.
+  `perfect_seconds` (0–86400) defaults to +1 on new pins only.
+  Legacy `streak_seconds` and `streak_pins` are accepted but no longer award time.
 - `input`: `hit_ms`, `miss_ms`, `unlock_ms`, `failure_ms` are integer delays
   before the next input (0–60000 milliseconds).
 - `bonuses`: baseline `precision`, `control`, `chance` (0–100 points each)

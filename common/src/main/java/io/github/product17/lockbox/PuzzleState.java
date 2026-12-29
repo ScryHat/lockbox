@@ -15,7 +15,7 @@ import java.util.List;
 public record PuzzleState(long id, int revision, Stage stage, Difficulty difficulty, List<Pin> pins,
                           int index, int missesLeft, int allowed, int streak, int goal, long remaining,
                           long maximum, long phaseAge, int delay, long bonus, long streakBonus,
-                          boolean lastTurn) implements CustomPacketPayload {
+                          boolean lastTurn, int basePercent, int flawlessPercent, boolean flawless) implements CustomPacketPayload {
     public enum Stage { READY, RUNNING, HIT, PERFECT, MISS, WON, JAMMED, TIMEOUT, CLOSED, LAST_TURN }
     public enum Button { START, TAP, OPEN, CANCEL }
 
@@ -77,7 +77,15 @@ public record PuzzleState(long id, int revision, Stage stage, Difficulty difficu
                 || stage == Stage.LAST_TURN;
     }
 
-    public static final Type<PuzzleState> TYPE = new Type<>(Identifier.parse("lockbox:puzzle_v2"));
+    public boolean showsLoot() {
+        return (basePercent > 0 || flawlessPercent > 0) && (playing() || stage == Stage.READY || stage == Stage.WON);
+    }
+
+    public int lootPercent() {
+        return stage == Stage.WON ? basePercent + (flawless ? flawlessPercent : 0) : 0;
+    }
+
+    public static final Type<PuzzleState> TYPE = new Type<>(Identifier.parse("lockbox:puzzle_v3"));
     public static final StreamCodec<RegistryFriendlyByteBuf, PuzzleState> CODEC = StreamCodec.ofMember(
             PuzzleState::write, PuzzleState::read);
 
@@ -99,6 +107,9 @@ public record PuzzleState(long id, int revision, Stage stage, Difficulty difficu
         b.writeLong(bonus);
         b.writeLong(streakBonus);
         b.writeBoolean(lastTurn);
+        b.writeVarInt(basePercent);
+        b.writeVarInt(flawlessPercent);
+        b.writeBoolean(flawless);
     }
 
     private static PuzzleState read(RegistryFriendlyByteBuf b) {
@@ -109,7 +120,8 @@ public record PuzzleState(long id, int revision, Stage stage, Difficulty difficu
         List<Pin> pins = Pin.LIST.decode(b);
         return new PuzzleState(id, revision, stage, tier, List.copyOf(pins), b.readVarInt(), b.readVarInt(),
                 b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readLong(), b.readLong(), b.readLong(),
-                b.readVarInt(), b.readLong(), b.readLong(), b.readBoolean());
+                b.readVarInt(), b.readLong(), b.readLong(), b.readBoolean(),
+                b.readVarInt(), b.readVarInt(), b.readBoolean());
     }
 
     @Override public Type<PuzzleState> type() { return TYPE; }
