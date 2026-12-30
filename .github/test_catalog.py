@@ -1,4 +1,4 @@
-"""Exercise the publisher against a disposable catalog after Gradle releaseJars."""
+"""Check Lockbox release layout against a disposable catalog after Gradle releaseJars."""
 
 import json
 from pathlib import Path
@@ -25,7 +25,8 @@ class CatalogTest(unittest.TestCase):
             (root / "mods").mkdir()
             (root / "README.md").write_text(
                 "| Mod | What it does | Minecraft | Loaders | Latest |\n|---|---|---|---|---|\n")
-            catalog.publish(root, props, jars)
+            notes = "Test release for the Lockbox catalog fixture."
+            catalog.render_fixture(root, props, jars, notes)
             mod = root / "mods/lockbox"
             self.assertFalse((root / "lockbox").exists())
             self.assertIn("[Lockbox](mods/lockbox/)", (root / "README.md").read_text())
@@ -35,6 +36,7 @@ class CatalogTest(unittest.TestCase):
             patches = catalog.patches(props)
             self.assertEqual(json.loads((mod / "mod.json").read_text()).get("worksOn", {}), {mc: patches} if patches else {})
             self.assertIn(f"Works on Minecraft {catalog.supported(props)}.", (mod / mc / "README.md").read_text())
+            self.assertIn(notes, (mod / mc / "README.md").read_text())
             for jar in jars:
                 self.assertEqual((mod / mc / jar.name).read_bytes(), jar.read_bytes())
                 self.assertIn(f"({mc}/{jar.name}?raw=1)", (mod / "README.md").read_text())
@@ -44,12 +46,12 @@ class CatalogTest(unittest.TestCase):
                 return {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
             before = snapshot()
-            catalog.publish(root, props, jars)
+            catalog.render_fixture(root, props, jars, notes)
             self.assertEqual(snapshot(), before)
             (mod / mc / jars[-1].name).write_bytes(b"different release")
             before = snapshot()
             with self.assertRaisesRegex(SystemExit, "Refusing to overwrite"):
-                catalog.publish(root, props, jars)
+                catalog.render_fixture(root, props, jars, notes)
             self.assertEqual(snapshot(), before)
 
 

@@ -1,0 +1,97 @@
+name: Lockbox jars
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+    paths: &mod_paths
+      - 'common/**'
+      - 'fabric/**'
+      - 'neoforge/**'
+      - 'gradle/**'
+      - 'gradlew*'
+      - '*.gradle'
+      - 'versions/**'
+      - 'gradle.properties'
+      - '.gitattributes'
+      - '.github/workflows/release.yml'
+      - '.github/catalog.py'
+      - '.github/test_catalog.py'
+      - 'CHANGELOG.md'
+      - 'release.json'
+  pull_request:
+    paths: *mod_paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build (${{ matrix.mc }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['26.1', '26.2', '26.3', '26.4']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - name: Build and stage installable jars
+        run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g -Pmc=${{ matrix.mc }} build releaseJars
+      - name: Check both runtime manifests
+        id: check
+        run: python3 .github/catalog.py --mc ${{ matrix.mc }} >> "$GITHUB_OUTPUT"
+      - name: Test catalog layout and repeat publication
+        run: python3 .github/test_catalog.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: lockbox-${{ matrix.mc }}-${{ steps.check.outputs.version }}
+          path: build/release/${{ matrix.mc }}/*.jar
+          if-no-files-found: error
+          compression-level: 0
+
+  # Each line's jars are built for its first release, and must also work on its newest patch.
+  test:
+    name: test (${{ matrix.mc }}${{ matrix.patch && ' newest patch' || '' }}, ${{ matrix.loader }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['26.1', '26.2', '26.3', '26.4']
+        loader: [fabric, neoforge]
+        patch: [false]
+        include:
+          - {mc: '26.1', loader: fabric, patch: true}
+          - {mc: '26.1', loader: neoforge, patch: true}
+          - {mc: '26.4', loader: fabric, patch: true}
+          - {mc: '26.4', loader: neoforge, patch: true}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - name: Run the game tests
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g
+          -Pmc=${{ matrix.mc }} ${{ matrix.patch && '-PnewestPatch' || '' }}
+          ${{ matrix.loader == 'fabric' && ':fabric:runGameTest' || ':neoforge:runGameTestServer' }}
+
+  publish:
+    needs: [build, test]
+    if: github.repository == 'ScryHat/lockbox' && github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted
+    permissions:
+      contents: write
+    uses: ScryHat/scryhat-mc-mods/.github/workflows/publish-mod.yml@a2a37050120c1d9899409e52a5f5f55d3695a6cb
