@@ -74,43 +74,28 @@ add it to `patches` and update the `newest*` versions. For a new line, also add 
 
 ### Builds and release publishing
 
-[Lockbox jars](https://github.com/ScryHat/lockbox/actions/workflows/lockbox.yml)
-builds both loaders on mod, build or workflow changes pushed to any branch
-and on pull requests. Browser-only changes stay out of this workflow.
-All `v*` tags and manual runs also build. Download the `lockbox-<minecraft>-<version>`
-artifact for a line's two runtime jars. **Successful mod updates pushed to `main`
-publish automatically**, including merged pull requests. Unmerged PRs and
-other branches only build; they never receive the catalog credential.
+[Lockbox jars](https://github.com/ScryHat/lockbox/actions/workflows/release.yml)
+builds Fabric and NeoForge for all four Minecraft lines. It checks runtime
+manifests and catalog layout, uploads `lockbox-<minecraft>-<version>` artifacts,
+and runs server GameTests for both loaders on each line and the newest
+26.1 and 26.4 patches. Pull requests, non-main branches, `v*` tags and manual
+runs are read-only checks. Browser-only changes stay on the separate Pages path.
 
-**One-time admin setup:** create a fine-grained token for a dedicated release
-account with access only to `ScryHat/scryhat-mc-mods`, **Contents: Read and
-write** plus automatic metadata read. The account must already have permission
-to push to the target `main`; obtain organization approval if required. In
-`ScryHat/lockbox` → Settings → Secrets and variables → Actions, add it as
-`SCRYHAT_MODS_TOKEN`. Protect `main`, workflow edits and `v*` tags so only
-trusted maintainers can release. The token is used only for the catalog push.
-Without it normal CI still builds and uploads jars.
+**Only adding or changing `release.json` at the repository root requests publication.**
+Use exactly three fields: `version` (a new `major.minor.patch` version matching
+`modVersion` in `gradle.properties`), `channel` (`stable` only) and `changelog`
+(a plain-text paragraph describing the player-facing changes).
+Lockbox stays stable; a beta NeoForge dependency does not change its channel.
+An ordinary code change, changelog edit or version bump alone is not a release.
 
-**Before merging or pushing changed binaries**, bump `modVersion` in
-`gradle.properties` and add `## <modVersion>` notes to `CHANGELOG.md` in
-the same change. Use dotted numeric versions. No tag is needed. You can also
-publish with a tag matching `v<modVersion>` on a commit reachable from `main`,
-or choose **Run workflow** on `main` and check **Publish**. Manual runs
-default to build-only. In [ScryHat/scryhat-mc-mods](https://github.com/ScryHat/scryhat-mc-mods),
-the workflow puts every line's jars and a dated changelog under `mods/lockbox/<minecraft>/`,
-updates the root catalog and `mods/lockbox/README.md` downloads table, and
-records the download-site requirements in `mods/lockbox/mod.json`.
-Existing releases are retained. Identical reruns need no new commit; different
-bytes at an existing path require a new mod version. No force pushes.
+Only a push to `main` can call the pinned ScryHat `publish-mod.yml` workflow,
+and only after every build and test job passes. The shared workflow handles
+the release and [catalog](https://github.com/ScryHat/scryhat-mc-mods/tree/main/mods/lockbox).
+Lockbox does not push to the catalog directly or forward credentials.
 
-**Local dry run:** run `./gradlew build releaseJars` once
-for each line (`-Pmc=26.1` and so on), then
-`python3 .github/catalog.py --catalog /path/to/disposable-catalog-copy`
-with Python 3.11+. The script checks both jars and writes only to that local
-copy. Pass the repository root, not its `mods/` folder. From that checkout,
-run `node scripts/build-site.mjs` and check that `_site/mods.json` lists both
-loaders with paths under `mods/lockbox/<minecraft>/`. Omit `--catalog` to
-validate the jars without writing.
+To check a build locally, run `./gradlew -Pmc=26.2 build releaseJars`, then
+`python3 .github/catalog.py --mc 26.2` and `python3 .github/test_catalog.py`
+with Python 3.11+. The tests use a temporary catalog and do not publish.
 
 ### Mapper walkthrough
 

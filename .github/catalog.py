@@ -1,4 +1,4 @@
-"""Validate Gradle's two runtime jars and optionally update a local catalog checkout."""
+"""Validate Gradle's runtime jars. Catalog rendering is only used by the local regression fixture."""
 
 import argparse
 import datetime
@@ -93,7 +93,7 @@ def table_row(text, header, prefix, row):
     return "".join(lines)
 
 
-def publish(catalog, props, jars):
+def render_fixture(catalog, props, jars, notes):
     mc, version = props["minecraftVersion"], props["modVersion"]
     mods = catalog / "mods"
     require(mods.is_dir() and not mods.is_symlink(), f"Expected a catalog checkout with a mods/ directory: {catalog}")
@@ -108,10 +108,6 @@ def publish(catalog, props, jars):
         require(not target.exists() or target.read_bytes() == jar.read_bytes(),
                 f"Refusing to overwrite a different release: {target}. Bump modVersion.")
 
-    changes = (ROOT / "CHANGELOG.md").read_text()
-    section = re.search(rf"^## {re.escape(version)}\n(.+?)(?=^## |\Z)", changes, re.M | re.S)
-    require(section and section[1].strip(), f"Add a ## {version} section to CHANGELOG.md")
-    notes = section[1].strip()
     releases = {(mc, version)}
     for path in mod.glob("*/*.jar"):
         match = re.fullmatch(r"lockbox_(\d+(?:\.\d+)+)_(fabric|neoforge)_(\d+(?:\.\d+)+)\.jar", path.name)
@@ -177,12 +173,7 @@ def publish(catalog, props, jars):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--catalog", type=Path, help="Update this local catalog copy; never commits or pushes")
     parser.add_argument("--mc", action="append", choices=lines(), help="Only this Minecraft line; repeatable")
     args = parser.parse_args()
-    # Validate every line before publishing any.
     releases = [validate(line) for line in args.mc or lines()]
     print(f"version={releases[0][0]['modVersion']}")
-    if args.catalog:
-        for properties, artifacts in releases:
-            publish(args.catalog, properties, artifacts)
